@@ -62,7 +62,7 @@ export interface SubmissionDetailData {
   mentor_comment: string | null;
   reviewed_at: string | null;
   submitted_at: string | null;
-  call?: CallLinks;
+  call?: CallLinks | null; // null once the learner is no longer in the mentor's group
 }
 
 export interface SubmissionDetailResponse {

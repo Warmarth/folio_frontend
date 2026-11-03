@@ -13,36 +13,34 @@ export default function SubmissionDetail({
   submissionId: string;
   onReviewed: () => void;
 }) {
-  const [loadResult, setLoadResult] = useState<
-    | { submissionId: string; submission: SubmissionDetailData }
-    | { submissionId: string; error: string }
-    | null
-  >(null);
-  const [reviewError, setReviewError] = useState("");
+  const [submission, setSubmission] = useState<SubmissionDetailData | null>(
+    null,
+  );
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
   const [comment, setComment] = useState("");
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [chatOpen, setChatOpen] = useState(false);
-  const result = loadResult?.submissionId === submissionId ? loadResult : null;
-  const loading = result === null;
-  const submission =
-    result && "submission" in result ? result.submission : null;
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError("");
+    setSaved(false);
+    setChatOpen(false);
     mentorSubmittedExercise
       .getSubmission(submissionId)
       .then((res) => {
         if (cancelled) return;
-        setLoadResult({ submissionId, submission: res.data });
+        setSubmission(res.data);
         setComment(res.data.mentor_comment ?? "");
       })
       .catch(() => {
-        if (!cancelled)
-          setLoadResult({
-            submissionId,
-            error: "Could not load this submission.",
-          });
+        if (!cancelled) setError("Could not load this submission.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
@@ -51,29 +49,33 @@ export default function SubmissionDetail({
 
   async function review() {
     setSaving(true);
-    setReviewError("");
+    setError("");
     setSaved(false);
     try {
-      const res = await mentorSubmittedExercise.reviewSubmission(submissionId, comment);
-      setLoadResult((current) =>
-        current?.submissionId === submissionId
-          ? { submissionId, submission: res.data }
-          : current,
+      const res = await mentorSubmittedExercise.reviewSubmission(
+        submissionId,
+        comment,
       );
+      setSubmission(res.data);
       setSaved(true);
       onReviewed(); // refresh the list and the counts
     } catch {
-      setReviewError("Could not save your review. Please try again.");
+      setError("Could not save your review. Please try again.");
     } finally {
       setSaving(false);
     }
   }
 
-  if (loading) return <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">Loading...</div>;
+  if (loading)
+    return (
+      <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">
+        Loading...
+      </div>
+    );
   if (!submission) {
     return (
       <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-red-600">
-        {result && "error" in result ? result.error : "Submission not found."}
+        {error || "Submission not found."}
       </div>
     );
   }
@@ -87,7 +89,9 @@ export default function SubmissionDetail({
     <div className="space-y-5 rounded-lg border border-slate-200 bg-white p-6">
       <header>
         <p className="text-sm text-slate-500">{submission.exercise_name}</p>
-        <h2 className="mt-1 text-xl font-bold">{submission.user_name ?? "Unknown learner"}</h2>
+        <h2 className="mt-1 text-xl font-bold">
+          {submission.user_name ?? "Unknown learner"}
+        </h2>
         <div className="mt-2 flex flex-wrap gap-2 text-xs">
           <span
             className={`rounded-full px-3 py-1 text-white ${submission.is_completed ? "bg-green-600" : "bg-red-600"}`}
@@ -95,7 +99,9 @@ export default function SubmissionDetail({
             {submission.is_completed ? "Tests passed" : "Tests failing"}
           </span>
           {submission.reviewed_at && (
-            <span className="rounded-full border border-slate-300 px-3 py-1">Reviewed</span>
+            <span className="rounded-full border border-slate-300 px-3 py-1">
+              Reviewed
+            </span>
           )}
           {submission.submitted_at && (
             <span className="rounded-full border border-slate-300 px-3 py-1">
@@ -109,7 +115,9 @@ export default function SubmissionDetail({
 
       {aiNote && (
         <div className="rounded border border-slate-200 bg-slate-50 p-3">
-          <div className="mb-1 text-xs text-slate-500">AI feedback the learner saw</div>
+          <div className="mb-1 text-xs text-slate-500">
+            AI feedback the learner saw
+          </div>
           <p className="whitespace-pre-wrap text-sm">{aiNote}</p>
         </div>
       )}
@@ -129,25 +137,45 @@ export default function SubmissionDetail({
               <li key={t.test_id} className="rounded border border-slate-200">
                 <details open={!t.passed}>
                   <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm">
-                    <span className={t.passed ? "text-green-600" : "text-red-600"}>{t.passed ? "✓" : "✗"}</span>
+                    <span
+                      className={t.passed ? "text-green-600" : "text-red-600"}
+                    >
+                      {t.passed ? "✓" : "✗"}
+                    </span>
                     <span>Test {t.number ?? i + 1}</span>
-                    {t.is_hidden && <span className="text-xs text-slate-500">(hidden from the learner)</span>}
+                    {t.is_hidden && (
+                      <span className="text-xs text-slate-500">
+                        (hidden from the learner)
+                      </span>
+                    )}
                   </summary>
                   <div className="space-y-2 border-t border-slate-200 px-3 py-2 font-mono text-xs">
                     <div>
                       <div className="text-slate-500">Input</div>
-                      <pre className="whitespace-pre-wrap">{t.stdin || "(none)"}</pre>
+                      <pre className="whitespace-pre-wrap">
+                        {t.stdin || "(none)"}
+                      </pre>
                     </div>
                     <div>
                       <div className="text-slate-500">Expected</div>
-                      <pre className="whitespace-pre-wrap">{t.expected_output}</pre>
+                      <pre className="whitespace-pre-wrap">
+                        {t.expected_output}
+                      </pre>
                     </div>
                     <div>
                       <div className="text-slate-500">Got</div>
-                      <pre className="whitespace-pre-wrap">{t.actual_output || "(nothing)"}</pre>
+                      <pre className="whitespace-pre-wrap">
+                        {t.actual_output || "(nothing)"}
+                      </pre>
                     </div>
-                    {t.stderr && <pre className="whitespace-pre-wrap text-red-600">{t.stderr}</pre>}
-                    {t.timed_out && <div className="text-amber-600">Time limit reached</div>}
+                    {t.stderr && (
+                      <pre className="whitespace-pre-wrap text-red-600">
+                        {t.stderr}
+                      </pre>
+                    )}
+                    {t.timed_out && (
+                      <div className="text-amber-600">Time limit reached</div>
+                    )}
                   </div>
                 </details>
               </li>
@@ -171,29 +199,44 @@ export default function SubmissionDetail({
             disabled={saving}
             className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
           >
-            {saving ? "Saving..." : submission.reviewed_at ? "Update review" : "Mark as reviewed"}
+            {saving
+              ? "Saving..."
+              : submission.reviewed_at
+                ? "Update review"
+                : "Mark as reviewed"}
           </button>
           {saved && <span className="text-sm text-green-600">Saved</span>}
-          {reviewError && <span className="text-sm text-red-600">{reviewError}</span>}
+          {error && <span className="text-sm text-red-600">{error}</span>}
         </div>
       </section>
 
       <section>
-        <h3 className="mb-2 text-sm font-semibold">Talk to {submission.user_name ?? "the learner"}</h3>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() => setChatOpen((o) => !o)}
-            className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
-          >
-            {chatOpen ? "Close chat" : "Chat"}
-          </button>
-          {submission.call && <CallButtons call={submission.call} />}
-        </div>
-        {chatOpen && (
-          <div className="mt-3">
-            <SubmissionChat submissionId={submission.id} />
-          </div>
+        <h3 className="mb-2 text-sm font-semibold">
+          Talk to {submission.user_name ?? "the learner"}
+        </h3>
+        {submission.call ? (
+          <>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setChatOpen((o) => !o)}
+                className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+              >
+                {chatOpen ? "Close chat" : "Chat"}
+              </button>
+              <CallButtons call={submission.call} />
+            </div>
+            {chatOpen && (
+              <div className="mt-3">
+                <SubmissionChat submissionId={submission.id} />
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-slate-500">
+            This learner is no longer in your group, so chat and calls are
+            closed.
+          </p>
         )}
       </section>
     </div>

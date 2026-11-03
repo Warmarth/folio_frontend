@@ -20,6 +20,9 @@ import {
   MySubmissionDetailResponse,
   MySubmissionsResponse,
 } from "@/types/learners/codeReview";
+import { ProgressResponse } from "@/types/learners/progress";
+import { MentorPerformanceResponse } from "@/types/mentors/performance";
+import { GroupLearnersResponse } from "@/types/mentors/menteeType";
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
 async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -82,6 +85,14 @@ export const learners = {
   getLearners: () => request<LearnerType[]>(`/api/mentor/all_active_mentee`),
 };
 
+export const mentorLearners = {
+  getAll: () => request<GroupLearnersResponse>("/api/submit/mentor/learners"),
+  remove: (id: string) =>
+    request<{ message: string }>(`/api/submit/mentor/learners/${id}`, {
+      method: "DELETE",
+    }),
+};
+
 export const mentorExercise = {
   getExercise: () =>
     request<menteeExerciseResponse>("/api/exercises/all_exercise/mentor"),
@@ -120,4 +131,12 @@ export const codeReview = {
       method: "POST",
       body: JSON.stringify({ mode }),
     }),
+};
+export const progress = {
+  getMine: () => request<ProgressResponse>("/api/submit/my_progress"),
+};
+
+export const mentorPerformance = {
+  get: () =>
+    request<MentorPerformanceResponse>("/api/submit/mentor/performance"),
 };

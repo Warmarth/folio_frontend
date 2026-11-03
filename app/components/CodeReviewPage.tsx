@@ -7,29 +7,26 @@ import CallButtons from "@/app/components/CallButtons";
 import { MySubmission, MySubmissionDetail } from "@/types/learners/codeReview";
 
 function Detail({ submissionId }: { submissionId: string }) {
-  const [loadResult, setLoadResult] = useState<
-    { submissionId: string; submission: MySubmissionDetail } |
-    { submissionId: string; error: string } |
-    null
-  >(null);
-  const [chat, setChat] = useState<{ submissionId: string; open: boolean } | null>(
-    null,
-  );
-  const result = loadResult?.submissionId === submissionId ? loadResult : null;
-  const loading = result === null;
-  const submission = result && "submission" in result ? result.submission : null;
-  const chatOpen = chat?.submissionId === submissionId && chat.open;
+  const [submission, setSubmission] = useState<MySubmissionDetail | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [chatOpen, setChatOpen] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError("");
+    setChatOpen(false);
     codeReview
       .getOne(submissionId)
       .then((res) => {
-        if (!cancelled) setLoadResult({ submissionId, submission: res.data });
+        if (!cancelled) setSubmission(res.data);
       })
       .catch(() => {
-        if (!cancelled)
-          setLoadResult({ submissionId, error: "Could not load this submission." });
+        if (!cancelled) setError("Could not load this submission.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;
@@ -45,7 +42,7 @@ function Detail({ submissionId }: { submissionId: string }) {
   if (!submission) {
     return (
       <div className="rounded-lg border border-black/10 bg-white p-6 text-sm text-red-600">
-        {result && "error" in result ? result.error : "Not found."}
+        {error || "Not found."}
       </div>
     );
   }
@@ -164,22 +161,29 @@ function Detail({ submissionId }: { submissionId: string }) {
         <h3 className="mb-2 text-sm font-semibold">
           Talk to {submission.mentor_name ?? "your mentor"}
         </h3>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={() =>
-              setChat({ submissionId, open: !chatOpen })
-            }
-            className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
-          >
-            {chatOpen ? "Close chat" : "Chat"}
-          </button>
-          <CallButtons call={submission.call} />
-        </div>
-        {chatOpen && (
-          <div className="mt-3">
-            <SubmissionChat submissionId={submission.id} />
-          </div>
+        {submission.call ? (
+          <>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={() => setChatOpen((o) => !o)}
+                className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+              >
+                {chatOpen ? "Close chat" : "Chat"}
+              </button>
+              <CallButtons call={submission.call} />
+            </div>
+            {chatOpen && (
+              <div className="mt-3">
+                <SubmissionChat submissionId={submission.id} />
+              </div>
+            )}
+          </>
+        ) : (
+          <p className="text-sm text-black/50">
+            You're no longer in this mentor's group, so chat and calls are
+            closed. Your code and feedback stay here.
+          </p>
         )}
       </section>
     </div>
@@ -192,14 +196,13 @@ export default function CodeReviewPage() {
   const [hasNext, setHasNext] = useState(false);
   const [hasPrev, setHasPrev] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [loadResult, setLoadResult] = useState<
-    { page: number; error?: string } | null
-  >(null);
-  const loading = loadResult?.page !== page;
-  const error = loadResult?.page === page ? loadResult.error ?? "" : "";
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     let cancelled = false;
+    setLoading(true);
+    setError("");
     codeReview
       .getMine(page)
       .then((res) => {
@@ -207,11 +210,12 @@ export default function CodeReviewPage() {
         setRows(res.data);
         setHasNext(res.pagination.has_next);
         setHasPrev(res.pagination.has_prev);
-        setLoadResult({ page });
       })
       .catch(() => {
-        if (!cancelled)
-          setLoadResult({ page, error: "Could not load your submissions." });
+        if (!cancelled) setError("Could not load your submissions.");
+      })
+      .finally(() => {
+        if (!cancelled) setLoading(false);
       });
     return () => {
       cancelled = true;

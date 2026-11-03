@@ -90,7 +90,7 @@ export interface MySubmissionDetail {
   submitted_at: string | null;
   language: string;
   mentor_name: string | null;
-  call: CallLinks;
+  call: CallLinks | null; // null once the mentor has removed the learner from their group
 }
 
 export interface MySubmissionDetailResponse {
