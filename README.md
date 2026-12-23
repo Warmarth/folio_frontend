@@ -24,9 +24,14 @@ Create a `.env.local` file in the project root:
 
 ```env
 NEXT_PUBLIC_API_URL=http://127.0.0.1:5000
+NEXT_PUBLIC_PLAYGROUND_WS_URL=ws://127.0.0.1:4000
 ```
 
-This value is exposed to the browser and is used for all client-side API calls. Make sure the backend allows requests from:
+`NEXT_PUBLIC_API_URL` is used for all API calls. `NEXT_PUBLIC_PLAYGROUND_WS_URL` is the [language server](https://github.com/Warmarth/lsp) that shows errors in the code editor; use a `wss://` address on an HTTPS site. Both are visible in the browser and fixed at build time, so rebuild after changing them.
+
+To run all four parts of Folio together, see the [setup guide](https://github.com/Warmarth/folio/blob/main/docs/setup.md).
+
+Make sure the backend allows requests from:
 
 - `http://localhost:3000`
 - `http://127.0.0.1:3000`
