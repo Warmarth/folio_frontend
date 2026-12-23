@@ -331,6 +331,12 @@ export default function PlaygroundEditor({
       return;
     }
 
+    if (!WS_URL) {
+      setStatus("disconnected");
+      setNotice("Error checking isn't set up here. You can still run your code.");
+      return;
+    }
+
     setStatus("connecting");
     const socket = new WebSocket(`${WS_URL}/?lang=${lang}&token=${encodeURIComponent(token)}`);
     socketRef.current = socket;
@@ -359,6 +365,7 @@ export default function PlaygroundEditor({
       socketRef.current = null;
       setStatus("disconnected");
       if (event.code === 1013) setNotice("Server is busy. Try again in a moment.");
+      else if (event.code === 1011) setNotice("Error checking stopped. You can still run your code.");
       else if (event.reason === "idle") setNotice("Disconnected after inactivity. Click Reconnect.");
       else if (event.reason === "Too many messages") setNotice("Too many requests. Please slow down.");
       else if (event.code === 1008) setNotice("Session not accepted. Please log in again.");
