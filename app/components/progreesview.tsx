@@ -1,27 +1,7 @@
 import Link from "next/link";
 import { ProgressData } from "@/types/learners/progress";
-
-function Stat({
-  label,
-  value,
-  note,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-}) {
-  return (
-    <div className="rounded-lg border border-black/10 bg-white p-4">
-      <div className="text-xs uppercase tracking-wide text-black/50">
-        {label}
-      </div>
-      <div className="mt-1 text-3xl font-serif">{value}</div>
-      {note && <div className="mt-1 text-xs text-black/40">{note}</div>}
-    </div>
-  );
-}
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+import { cap, dateTime, plural, shortDate } from "@/lib/format";
+import { Empty, ExerciseRow, Stats, TestsBadge } from "./ui";
 
 export default function ProgressView({ data }: { data: ProgressData }) {
   const maxXp = Math.max(...data.xp_by_day.map((d) => d.xp), 1);
@@ -29,59 +9,57 @@ export default function ProgressView({ data }: { data: ProgressData }) {
   const nothingYet = data.available === 0 && data.recent.length === 0;
 
   return (
-    <div className="space-y-8">
-      {/* The four numbers */}
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat label="Total XP" value={String(data.total_xp)} />
-        <Stat
-          label="Completed"
-          value={`${data.completed}`}
-          note={`of ${data.available} exercises`}
-        />
-        <Stat
-          label="Success rate"
-          value={data.success_rate === null ? "-" : `${data.success_rate}%`}
-          note="exercises passed out of those tried"
-        />
-        <Stat
-          label="Streak"
-          value={`${data.streak_days}`}
-          note={data.streak_days === 1 ? "day in a row" : "days in a row"}
-        />
-      </section>
+    <div className="space-y-10">
+      <Stats
+        items={[
+          { label: "Total XP", value: data.total_xp },
+          {
+            label: "Exercises done",
+            value: data.completed,
+            note: `of ${data.available}`,
+          },
+          {
+            label: "Success rate",
+            value: data.success_rate === null ? "–" : `${data.success_rate}%`,
+            note: "passed, of those tried",
+          },
+          {
+            label: "Streak",
+            value: data.streak_days,
+            note: data.streak_days === 1 ? "day" : "days in a row",
+          },
+        ]}
+      />
 
       {nothingYet && (
-        <div className="rounded-lg border border-dashed border-black/20 p-8 text-center text-sm text-black/60">
+        <Empty
+          action={
+            <Link href="/dashboard/mentorship" className="btn btn-primary">
+              Find a mentor
+            </Link>
+          }
+        >
           Nothing to track yet. Once you have a mentor and submit an exercise,
           your progress shows up here.
-          <div className="mt-3">
-            <Link
-              href="/dashboard/exercises"
-              className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white"
-            >
-              See exercises
-            </Link>
-          </div>
-        </div>
+        </Empty>
       )}
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        {/* By level */}
+      <div className="grid grid-cols-1 gap-x-10 gap-y-10 lg:grid-cols-2">
         <section>
-          <h2 className="mb-3 text-lg font-serif">By level</h2>
-          <div className="space-y-3 rounded-lg border border-black/10 bg-white p-4">
+          <h2 className="mb-4 text-xl font-bold">By level</h2>
+          <div className="card space-y-4 p-5">
             {data.by_level.map((l) => (
               <div key={l.level}>
-                <div className="flex justify-between text-sm">
-                  <span>{cap(l.level)}</span>
-                  <span className="text-black/50">
-                    {l.completed}/{l.total} done
-                    {l.xp > 0 ? ` · ${l.xp} XP` : ""}
+                <div className="flex justify-between gap-4">
+                  <span className="font-medium">{cap(l.level)}</span>
+                  <span className="text-sm text-muted">
+                    {l.completed} of {l.total} done
+                    {l.xp > 0 ? `, ${l.xp} XP` : ""}
                   </span>
                 </div>
-                <div className="mt-1 h-2 rounded-full bg-black/10">
+                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-paper">
                   <div
-                    className="h-2 rounded-full bg-black"
+                    className="h-full rounded-full bg-brand"
                     style={{
                       width: `${l.total ? Math.round((100 * l.completed) / l.total) : 0}%`,
                     }}
@@ -92,116 +70,79 @@ export default function ProgressView({ data }: { data: ProgressData }) {
           </div>
         </section>
 
-        {/* XP over the last 14 days */}
         <section>
-          <h2 className="mb-3 text-lg font-serif">
-            Last 14 days{" "}
-            <span className="text-sm font-sans text-black/50">
-              · {earnedRecently} XP
-            </span>
+          <h2 className="mb-4 text-xl font-bold">
+            {earnedRecently} XP in the last 14 days
           </h2>
-          <div className="rounded-lg border border-black/10 bg-white p-4">
-            <div className="flex h-28 items-end gap-1">
+          <div className="card p-5">
+            <div className="flex h-40 items-end gap-1.5">
               {data.xp_by_day.map((d) => (
                 <div
                   key={d.date}
-                  title={`${d.date}: ${d.xp} XP`}
-                  className={`flex-1 rounded-sm ${d.xp > 0 ? "bg-black" : "bg-black/10"}`}
+                  title={`${shortDate(d.date)}: ${d.xp} XP`}
+                  className={`flex-1 rounded-t-sm ${d.xp > 0 ? "bg-brand" : "bg-line"}`}
                   style={{
-                    height: `${d.xp > 0 ? Math.max(Math.round((100 * d.xp) / maxXp), 8) : 4}%`,
+                    height: `${d.xp > 0 ? Math.max(Math.round((100 * d.xp) / maxXp), 8) : 2}%`,
                   }}
                 />
               ))}
             </div>
-            <div className="mt-2 flex justify-between text-[10px] text-black/40">
-              <span>{data.xp_by_day[0]?.date}</span>
-              <span>today</span>
+            <div className="mt-3 flex justify-between text-sm text-muted">
+              <span>{shortDate(data.xp_by_day[0]?.date)}</span>
+              <span>Today</span>
             </div>
           </div>
         </section>
-      </div>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        {/* Keep going */}
         <section>
-          <h2 className="mb-3 text-lg font-serif">Keep going</h2>
+          <h2 className="mb-4 text-xl font-bold">Keep going</h2>
           {data.in_progress.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-black/20 p-4 text-sm text-black/50">
-              Nothing half-finished. Pick a new exercise.
-            </p>
+            <Empty>Nothing half-finished. Pick a new exercise.</Empty>
           ) : (
-            <ul className="space-y-2">
+            <div className="grid grid-cols-1 gap-3">
               {data.in_progress.map((e) => (
-                <li key={e.exercise_id}>
-                  <Link
-                    href={`/dashboard/exercises/${e.exercise_id}`}
-                    className="block rounded-lg border border-black/10 bg-white p-3 hover:border-black/40"
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate font-medium">{e.title}</span>
-                      <span className="shrink-0 rounded-full border border-black/20 px-2 py-0.5 text-xs">
-                        {cap(e.level)}
-                      </span>
-                    </div>
-                    <div className="mt-1 text-xs text-black/50">
-                      Best: {e.best_passed}/{e.total_tests} tests · {e.attempts}{" "}
-                      attempt{e.attempts === 1 ? "" : "s"}
-                    </div>
-                  </Link>
-                </li>
+                <ExerciseRow
+                  key={e.exercise_id}
+                  href={`/dashboard/exercises/${e.exercise_id}`}
+                  title={e.title}
+                  level={e.level}
+                  description={`Best so far: ${e.best_passed} of ${plural(e.total_tests, "test")} passed, ${plural(e.attempts, "attempt")}`}
+                />
               ))}
-            </ul>
+            </div>
           )}
         </section>
 
-        {/* Recent activity */}
         <section>
-          <div className="mb-3 flex items-baseline justify-between">
-            <h2 className="text-lg font-serif">Recent activity</h2>
-            <Link
-              href="/dashboard/code-review"
-              className="text-sm text-black/50 hover:text-black"
-            >
-              Open code review →
+          <div className="mb-4 flex items-baseline justify-between gap-4">
+            <h2 className="text-xl font-bold">Recent work</h2>
+            <Link href="/dashboard/code-review" className="link text-sm">
+              Open code review
             </Link>
           </div>
           {data.recent.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-black/20 p-4 text-sm text-black/50">
-              No submissions yet.
-            </p>
+            <Empty>No submissions yet.</Empty>
           ) : (
-            <ul className="space-y-2">
+            <ul className="card divide-y divide-line">
               {data.recent.map((s) => (
                 <li
                   key={s.id}
-                  className="rounded-lg border border-black/10 bg-white p-3"
+                  className="flex items-center justify-between gap-4 p-4"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate">
-                      <span
-                        className={
-                          s.is_completed ? "text-green-700" : "text-red-700"
-                        }
-                      >
-                        {s.is_completed ? "✓" : "✗"}
-                      </span>{" "}
-                      <span className="font-medium">{s.exercise_name}</span>
+                  <span className="min-w-0">
+                    <span className="block truncate font-semibold">
+                      {s.exercise_name}
                     </span>
-                    <span className="shrink-0 text-xs text-black/60">
-                      {s.total_tests > 0
-                        ? `${s.passed_tests}/${s.total_tests} tests`
-                        : ""}
-                      {s.is_completed && s.score ? ` · +${s.score} XP` : ""}
+                    <span className="text-sm text-muted">
+                      {dateTime(s.submitted_at)}
+                      {s.reviewed_at && ", reviewed"}
                     </span>
-                  </div>
-                  <div className="mt-1 flex justify-between text-xs text-black/40">
-                    <span>
-                      {s.submitted_at
-                        ? new Date(s.submitted_at).toLocaleString()
-                        : ""}
-                    </span>
-                    {s.reviewed_at && <span>Mentor reviewed</span>}
-                  </div>
+                  </span>
+                  <TestsBadge
+                    passed={s.passed_tests}
+                    total={s.total_tests}
+                    done={s.is_completed}
+                  />
                 </li>
               ))}
             </ul>

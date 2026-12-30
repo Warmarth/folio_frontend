@@ -1,13 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { ExerciseData } from "@/types/learners/exerciseType";
 import { exercise } from "@/lib/api/serverRequests";
+import {
+  Empty,
+  ExerciseRow,
+  Loading,
+  Notice,
+  PageHeader,
+} from "@/app/components/ui";
+
 export default function ExercisesPage() {
   const [exercises, setExercises] = useState<ExerciseData[]>([]);
   const [loading, setLoading] = useState(true);
-  const router = useRouter();
+  const [error, setError] = useState("");
 
   useEffect(() => {
     async function loadExercises() {
@@ -16,6 +24,7 @@ export default function ExercisesPage() {
         setExercises(data.data);
       } catch (error) {
         console.error("Exercises error:", error);
+        setError("Could not load exercises. Please refresh the page.");
       } finally {
         setLoading(false);
       }
@@ -24,48 +33,39 @@ export default function ExercisesPage() {
     loadExercises();
   }, []);
 
-  if (loading) {
-    return <main className="p-8">Loading exercises...</main>;
-  }
-
   return (
-    <div className="grid gap-4">
-      <h2>Exercises</h2>
-      {exercises.length > 0 ? (
-        exercises.map((exercise) => (
-          <div
-            key={exercise.id}
-            className="bg-white border border-black/10 rounded-lg p-5 cursor-pointer"
-            onClick={() => {
-              router.push(`/dashboard/exercises/${exercise.id}`);
-            }}
-          >
-            <h2 className="text-lg font-medium">{exercise.title}</h2>
+    <>
+      <PageHeader title="Exercises">
+        Solve one, submit it, and get feedback on your work.
+      </PageHeader>
 
-            <div className="flex gap-2 mt-2 text-xs">
-              {exercise.created_at && (
-                <span className="px-2 py-1 bg-[#ebe6d7] rounded">
-                  {exercise.created_at}
-                </span>
-              )}
-
-              {exercise.level && (
-                <span className="px-2 py-1 bg-[#ebe6d7] rounded">
-                  {exercise.level}
-                </span>
-              )}
-            </div>
-
-            {exercise.description && (
-              <p className="text-sm text-black/50 mt-3">
-                {exercise.description}
-              </p>
-            )}
-          </div>
-        ))
-      ) : (
-        <p>No exercises</p>
+      {loading && <Loading>Loading exercises...</Loading>}
+      {error && <Notice kind="error">{error}</Notice>}
+      {!loading && !error && exercises.length === 0 && (
+        <Empty
+          action={
+            <Link href="/dashboard/mentorship" className="btn btn-primary">
+              Find a mentor
+            </Link>
+          }
+        >
+          No exercises yet. They come from your mentor, and show up here once a
+          mentor accepts you.
+        </Empty>
       )}
-    </div>
+
+      <div className="grid grid-cols-1 gap-3">
+        {exercises.map((exercise) => (
+          <ExerciseRow
+            key={exercise.id}
+            href={`/dashboard/exercises/${exercise.id}`}
+            title={exercise.title}
+            description={exercise.description}
+            level={exercise.level}
+            xp={exercise.xp_points}
+          />
+        ))}
+      </div>
+    </>
   );
 }

@@ -1,47 +1,8 @@
 import Link from "next/link";
-import {
-  LearnerStatus,
-  MentorPerformanceData,
-} from "@/types/mentors/performance";
-
-const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
-
-const STATUS: Record<LearnerStatus, { label: string; style: string }> = {
-  stuck: { label: "Stuck", style: "bg-red-600 text-white" },
-  inactive: { label: "Inactive", style: "bg-amber-500 text-white" },
-  not_started: { label: "Not started", style: "bg-slate-400 text-white" },
-  on_track: { label: "On track", style: "bg-green-600 text-white" },
-};
-
-function ago(iso: string | null) {
-  if (!iso) return "never";
-  const days = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
-  if (days <= 0) return "today";
-  return days === 1 ? "yesterday" : `${days} days ago`;
-}
-
-function Stat({
-  label,
-  value,
-  note,
-  href,
-}: {
-  label: string;
-  value: string;
-  note?: string;
-  href?: string;
-}) {
-  const body = (
-    <div className="rounded-lg border border-slate-200 bg-white p-4 hover:border-slate-400">
-      <div className="text-xs uppercase tracking-wide text-slate-500">
-        {label}
-      </div>
-      <div className="mt-1 text-3xl font-bold">{value}</div>
-      {note && <div className="mt-1 text-xs text-slate-400">{note}</div>}
-    </div>
-  );
-  return href ? <Link href={href}>{body}</Link> : <div>{body}</div>;
-}
+import { MentorPerformanceData } from "@/types/mentors/performance";
+import { Empty, LevelBadge, Stats } from "@/app/components/ui";
+import { daysAgo, plural, shortDate } from "@/lib/format";
+import StatusBadge from "./StatusBadge";
 
 export default function MentorPerformanceView({
   data,
@@ -55,88 +16,71 @@ export default function MentorPerformanceView({
   ).length;
 
   return (
-    <div className="space-y-8">
-      <p className="text-sm text-slate-500">
-        {data.graded} graded submission{data.graded === 1 ? "" : "s"} across{" "}
-        {data.exercises} exercise
-        {data.exercises === 1 ? "" : "s"}.
-      </p>
+    <div className="space-y-10">
+      <Stats
+        items={[
+          {
+            label: "Active learners",
+            value: data.learners,
+            note:
+              data.learners === 0
+                ? "none yet"
+                : needHelp > 0
+                  ? `${needHelp} to check on`
+                  : "all on track",
+          },
+          {
+            label: "Pass rate",
+            value: data.pass_rate === null ? "–" : `${data.pass_rate}%`,
+            note: "of exercises tried",
+          },
+          {
+            label: "Waiting for review",
+            value: data.awaiting_review,
+            href: data.awaiting_review > 0 ? "/mentor/submissions" : undefined,
+          },
+          { label: "XP awarded", value: data.xp_awarded },
+        ]}
+      />
 
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <Stat
-          label="Active learners"
-          value={String(data.learners)}
-          note={
-            data.learners === 0
-              ? "none yet"
-              : needHelp > 0
-                ? `${needHelp} need a look`
-                : "all on track"
-          }
-        />
-        <Stat
-          label="Pass rate"
-          value={data.pass_rate === null ? "-" : `${data.pass_rate}%`}
-          note="learner-exercise pairs passed"
-        />
-        <Stat
-          label="Awaiting review"
-          value={String(data.awaiting_review)}
-          note="passed, not reviewed yet"
-          href="/mentor/submissions"
-        />
-        <Stat label="XP awarded" value={String(data.xp_awarded)} />
-      </section>
-
-      {/* Learners */}
       <section>
-        <h2 className="mb-3 text-lg font-bold">Learners</h2>
+        <h2 className="mb-4 text-xl font-bold">Learners</h2>
         {data.learner_rows.length === 0 ? (
-          <div className="rounded-lg border border-dashed border-slate-300 p-6 text-center text-sm text-slate-500">
-            No active learners yet.{" "}
-            <Link href="/mentor/learners" className="underline">
-              Go to Learners
-            </Link>
-          </div>
+          <Empty>No active learners yet.</Empty>
         ) : (
-          <div className="overflow-x-auto rounded-lg border border-slate-200 bg-white">
-            <table className="w-full text-left text-sm">
-              <thead className="border-b border-slate-200 text-xs uppercase text-slate-500">
+          <div className="card overflow-x-auto">
+            <table className="w-full min-w-[640px] text-left">
+              <thead className="border-b border-line text-sm text-muted">
                 <tr>
-                  <th className="px-4 py-3">Learner</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Done</th>
-                  <th className="px-4 py-3">Success</th>
-                  <th className="px-4 py-3">XP</th>
-                  <th className="px-4 py-3">Last active</th>
+                  <th className="px-5 py-3 font-medium">Learner</th>
+                  <th className="px-5 py-3 font-medium">Status</th>
+                  <th className="px-5 py-3 text-right font-medium">Done</th>
+                  <th className="px-5 py-3 text-right font-medium">Success</th>
+                  <th className="px-5 py-3 text-right font-medium">XP</th>
+                  <th className="px-5 py-3 font-medium">Last active</th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody className="divide-y divide-line tabular-nums">
                 {data.learner_rows.map((l) => (
-                  <tr
-                    key={l.learner_id}
-                    className="border-b border-slate-100 last:border-0"
-                  >
-                    <td className="px-4 py-3">
-                      <div className="font-medium">{l.name}</div>
-                      <div className="text-xs text-slate-500">{l.note}</div>
+                  <tr key={l.learner_id}>
+                    <td className="px-5 py-4">
+                      <div className="font-semibold">{l.name}</div>
+                      <div className="text-sm text-muted">{l.note}</div>
                     </td>
-                    <td className="px-4 py-3">
-                      <span
-                        className={`rounded-full px-2 py-0.5 text-xs ${STATUS[l.status].style}`}
-                      >
-                        {STATUS[l.status].label}
-                      </span>
+                    <td className="px-5 py-4">
+                      <StatusBadge status={l.status} />
                     </td>
-                    <td className="px-4 py-3">
-                      {l.completed} / {data.exercises}
+                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                      {l.completed} of {data.exercises}
                     </td>
-                    <td className="px-4 py-3">
-                      {l.success_rate === null ? "-" : `${l.success_rate}%`}
+                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                      {l.success_rate === null ? "–" : `${l.success_rate}%`}
                     </td>
-                    <td className="px-4 py-3">{l.xp}</td>
-                    <td className="px-4 py-3 text-slate-500">
-                      {ago(l.last_active)}
+                    <td className="px-5 py-4 text-right whitespace-nowrap">
+                      {l.xp}
+                    </td>
+                    <td className="px-5 py-4 text-muted">
+                      {daysAgo(l.last_active)}
                     </td>
                   </tr>
                 ))}
@@ -146,55 +90,47 @@ export default function MentorPerformanceView({
         )}
       </section>
 
-      <div className="grid gap-8 lg:grid-cols-2">
-        {/* Exercises, hardest first */}
+      <div className="grid grid-cols-1 gap-10 lg:grid-cols-2">
         <section>
-          <h2 className="mb-3 text-lg font-bold">
-            Exercises{" "}
-            <span className="text-sm font-normal text-slate-500">
-              · hardest first
-            </span>
-          </h2>
+          <h2 className="mb-4 text-xl font-bold">Exercises, hardest first</h2>
           {data.exercise_rows.length === 0 ? (
-            <p className="rounded-lg border border-dashed border-slate-300 p-4 text-sm text-slate-500">
-              You haven't created any exercises yet.
-            </p>
-          ) : (
-            <ul className="space-y-2">
-              {data.exercise_rows.map((e) => (
-                <li
-                  key={e.exercise_id}
-                  className="rounded-lg border border-slate-200 bg-white p-3"
+            <Empty
+              action={
+                <Link
+                  href="/mentor/dashboard/create_exercise"
+                  className="btn btn-primary"
                 >
+                  Create an exercise
+                </Link>
+              }
+            >
+              You haven&apos;t made any exercises yet.
+            </Empty>
+          ) : (
+            <ul className="card divide-y divide-line">
+              {data.exercise_rows.map((e) => (
+                <li key={e.exercise_id} className="p-4">
                   <div className="flex items-center justify-between gap-2">
-                    <span className="truncate font-medium">{e.title}</span>
-                    <span className="shrink-0 rounded-full border border-slate-300 px-2 py-0.5 text-xs">
-                      {cap(e.level)}
-                    </span>
+                    <span className="truncate font-semibold">{e.title}</span>
+                    <LevelBadge level={e.level} />
                   </div>
                   {e.learners_attempted === 0 ? (
-                    <div className="mt-1 text-xs text-slate-400">
+                    <p className="mt-1 text-sm text-muted">
                       Nobody has tried this yet
-                    </div>
+                    </p>
                   ) : (
                     <>
-                      <div className="mt-2 h-2 rounded-full bg-slate-100">
+                      <div className="mt-3 h-2.5 overflow-hidden rounded-full bg-fail/25">
                         <div
-                          className="h-2 rounded-full bg-black"
+                          className="h-full bg-pass"
                           style={{ width: `${e.pass_rate ?? 0}%` }}
                         />
                       </div>
-                      <div className="mt-1 flex justify-between text-xs text-slate-500">
-                        <span>
-                          {e.learners_passed} of {e.learners_attempted} passed (
-                          {e.pass_rate}%)
-                        </span>
-                        <span>
-                          {e.avg_attempts_to_pass === null
-                            ? ""
-                            : `${e.avg_attempts_to_pass} attempt${e.avg_attempts_to_pass === 1 ? "" : "s"} to pass on average`}
-                        </span>
-                      </div>
+                      <p className="mt-2 text-sm text-muted">
+                        {e.learners_passed} of {e.learners_attempted} passed
+                        {e.avg_attempts_to_pass !== null &&
+                          `, ${plural(e.avg_attempts_to_pass, "attempt")} on average`}
+                      </p>
                     </>
                   )}
                 </li>
@@ -203,35 +139,30 @@ export default function MentorPerformanceView({
           )}
         </section>
 
-        {/* Activity */}
         <section>
-          <h2 className="mb-3 text-lg font-bold">
-            Last 14 days{" "}
-            <span className="text-sm font-normal text-slate-500">
-              · {recent} submission{recent === 1 ? "" : "s"}
-            </span>
+          <h2 className="mb-4 text-xl font-bold">
+            {plural(recent, "submission")} in the last 14 days
           </h2>
-          <div className="rounded-lg border border-slate-200 bg-white p-4">
-            <div className="flex h-36 items-end gap-1">
+          <div className="card p-5">
+            <div className="flex h-44 items-end gap-1.5">
               {data.activity.map((d) => {
                 const total = d.passed + d.failed;
                 return (
                   <div
                     key={d.date}
-                    title={`${d.date}: ${d.passed} passed, ${d.failed} failed`}
-                    className="flex flex-1 flex-col justify-end"
-                    style={{ height: "100%" }}
+                    title={`${shortDate(d.date)}: ${d.passed} passed, ${d.failed} failed`}
+                    className="flex h-full flex-1 flex-col justify-end gap-px"
                   >
                     {total === 0 ? (
-                      <div className="h-1 rounded-sm bg-slate-100" />
+                      <div className="h-1 rounded-sm bg-line" />
                     ) : (
                       <>
                         <div
-                          className="bg-red-500"
+                          className="bg-fail"
                           style={{ height: `${(100 * d.failed) / maxDay}%` }}
                         />
                         <div
-                          className="bg-green-600"
+                          className="bg-pass"
                           style={{ height: `${(100 * d.passed) / maxDay}%` }}
                         />
                       </>
@@ -240,17 +171,17 @@ export default function MentorPerformanceView({
                 );
               })}
             </div>
-            <div className="mt-2 flex items-center justify-between text-[10px] text-slate-400">
-              <span>{data.activity[0]?.date}</span>
-              <span className="flex items-center gap-3">
-                <span className="flex items-center gap-1">
-                  <span className="inline-block h-2 w-2 bg-green-600" /> passed
+            <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 text-sm text-muted">
+              <span>{shortDate(data.activity[0]?.date)}</span>
+              <span className="flex items-center gap-4">
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 bg-pass" /> Passed
                 </span>
-                <span className="flex items-center gap-1">
-                  <span className="inline-block h-2 w-2 bg-red-500" /> failed
+                <span className="flex items-center gap-1.5">
+                  <span className="h-2.5 w-2.5 bg-fail" /> Failed
                 </span>
               </span>
-              <span>today</span>
+              <span>Today</span>
             </div>
           </div>
         </section>

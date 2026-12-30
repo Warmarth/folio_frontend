@@ -1,9 +1,20 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import CreateEditComponent from "../components/createProfile";
-import Link from "next/link";
+import {
+  Avatar,
+  Empty,
+  Loading,
+  Notice,
+  PageHeader,
+  TestsBadge,
+} from "../components/ui";
+import { progress } from "@/lib/api/serverRequests";
+import { ProgressData } from "@/types/learners/progress";
+import { dateTime, shortDate } from "@/lib/format";
 
 type UserProfile = {
   name?: string;
@@ -11,24 +22,22 @@ type UserProfile = {
   bio?: string;
   image_url?: string;
   created_at?: string;
-  item_count?: number;
-  view_count?: number;
 };
 
 type ProfileMode = "create" | "edit";
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-export default function DashboardPage() {
+export default function ProfilePage() {
   const router = useRouter();
 
   const [user, setUser] = useState<UserProfile | null>(null);
-  const [showProfileForm, setShowProfileForm] = useState(false);
-  const [showProfileEditForm, setShowProfileEditForm] = useState(false);
+  const [work, setWork] = useState<ProgressData | null>(null);
+  const [form, setForm] = useState<ProfileMode | null>(null);
+  const [formError, setFormError] = useState("");
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
   const [image, setImage] = useState<File | null>(null);
-  const [creating, setCreating] = useState(false);
-  const [editing, setEditing] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -40,6 +49,10 @@ export default function DashboardPage() {
     }
 
     loadProfile(token);
+    progress
+      .getMine()
+      .then((res) => setWork(res.data))
+      .catch((error) => console.error("Progress error:", error));
   }, [router]);
 
   async function loadProfile(token: string) {
@@ -54,8 +67,6 @@ export default function DashboardPage() {
 
       const data = await response.json();
 
-      console.log("Profile response:", data);
-
       if (!response.ok) {
         throw new Error(data.error || "Failed to load profile");
       }
@@ -67,20 +78,13 @@ export default function DashboardPage() {
       setLoading(false);
     }
   }
-  function logout() {
-    localStorage.removeItem("access_token");
-    router.push("/login");
-  }
 
-  function initials(name?: string) {
-    if (!name) return "?";
-
-    return name
-      .trim()
-      .split(/\s+/)
-      .slice(0, 2)
-      .map((part) => part[0].toUpperCase())
-      .join("");
+  function openForm(mode: ProfileMode) {
+    setName(user?.name ?? "");
+    setBio(user?.bio ?? "");
+    setImage(null);
+    setFormError("");
+    setForm(mode);
   }
 
   async function saveProfile(
@@ -94,8 +98,8 @@ export default function DashboardPage() {
     if (!token) return;
 
     try {
-      setCreating(mode === "create");
-      setEditing(mode === "edit");
+      setSaving(true);
+      setFormError("");
 
       let imageUrl = "";
 
@@ -120,7 +124,6 @@ export default function DashboardPage() {
 
         imageUrl = uploadData.image_url;
       }
-      console.log(imageUrl);
       // CREATE
       if (mode === "create") {
         const response = await fetch(`${API_URL}/api/create_profile`, {
@@ -141,8 +144,6 @@ export default function DashboardPage() {
         if (!response.ok) {
           throw new Error(data.error || "Failed to create profile");
         }
-
-        console.log("Profile created:", data);
       }
 
       // EDIT
@@ -165,310 +166,133 @@ export default function DashboardPage() {
         if (!response.ok) {
           throw new Error(data.error || "Failed to edit profile");
         }
-
-        console.log("Profile edited:", data);
       }
 
-      setShowProfileForm(false);
-      setShowProfileEditForm(false);
+      setForm(null);
 
       await loadProfile(token);
     } catch (error) {
       console.error("Profile error:", error);
+      setFormError(
+        error instanceof Error ? error.message : "Could not save your profile.",
+      );
     } finally {
-      setCreating(false);
-      setEditing(false);
+      setSaving(false);
     }
   }
 
-  if (loading) {
+  if (loading) return <Loading>Loading your profile...</Loading>;
+
+  if (!user) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#171613]">
-        <p className="font-mono text-xs tracking-wider text-white/50">
-          LOADING YOUR FOLIO...
-        </p>
-      </main>
+      <Notice kind="error">
+        Could not load your profile. Please refresh the page.
+      </Notice>
     );
   }
 
-  if (!user) {
-    return null;
-  }
-
-  const fields = [user.name, user.email, user.bio, user.image_url];
-
-  const completedFields = fields.filter(Boolean).length;
-  const profileCompletion = Math.round((completedFields / fields.length) * 100);
-
   return (
-    <main className="min-h-screen bg-[#171613] px-5 py-7 text-[#f3efe3] sm:px-8">
-      <div className="mx-auto max-w-[1040px]">
-        {/* TOP BAR */}
-        <header className="mb-7 flex items-center justify-between border-b border-white/10 px-1 pb-5">
-          <Link
-            href="/"
-            className="font-serif text-[22px] font-medium tracking-tight"
-          >
-            fol<span className="text-[#56a89b]">io</span>
-          </Link>
+    <>
+      <PageHeader title="Profile" />
 
-          <div className="flex items-center gap-4 sm:gap-6">
-            <span className="hidden font-mono text-[10px] tracking-widest text-white/40 sm:block">
-              {new Date()
-                .toLocaleDateString("en-US", {
-                  month: "short",
-                  day: "2-digit",
-                  year: "numeric",
-                })
-                .toUpperCase()}
-            </span>
+      {form && (
+        <CreateEditComponent
+          onClick={() => setForm(null)}
+          onSubmit={(e) => saveProfile(e, form)}
+          name={name}
+          setName={setName}
+          bio={bio}
+          setBio={setBio}
+          image={image}
+          setImage={setImage}
+          creating={saving}
+          error={formError}
+          mode={form}
+        />
+      )}
 
-            <button
-              onClick={logout}
-              className="rounded-sm border border-white/10 px-3.5 py-2 font-mono text-[10px] uppercase tracking-wider text-white/70 transition hover:border-[#b5651d] hover:text-[#f3efe3]"
-            >
-              Sign out
-            </button>
-          </div>
-        </header>
-
-        {/* DASHBOARD GRID */}
-        <div className="grid gap-5 md:grid-cols-[320px_1fr]">
-          {/* PROFILE CARD */}
-
-          {showProfileForm && (
-            <CreateEditComponent
-              onClick={() => setShowProfileForm(false)}
-              onSubmit={(e) => saveProfile(e, "create")}
-              name={name}
-              setName={setName}
-              bio={bio}
-              setBio={setBio}
-              image={image}
-              setImage={setImage}
-              creating={creating}
-              mode="create"
-            />
-          )}
-          {showProfileEditForm && (
-            <CreateEditComponent
-              onClick={() => setShowProfileEditForm(false)}
-              onSubmit={(e) => saveProfile(e, "edit")}
-              name={name}
-              setName={setName}
-              bio={bio}
-              setBio={setBio}
-              image={image}
-              setImage={setImage}
-              creating={editing}
-              mode="edit"
-            />
-          )}
-          <section className="rounded bg-[#f3efe3] p-7 text-center text-[#1f1b16]">
-            {/* Avatar */}
-            <div className="mx-auto mb-4 flex h-[84px] w-[84px] items-center justify-center overflow-hidden rounded-full border border-black/10 bg-[#e4e0d2] font-serif text-[28px] text-black/40">
-              {user.image_url ? (
-                <img
-                  src={user?.image_url}
-                  alt={user.name || "Profile photo"}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                initials(user.name)
-              )}
-            </div>
-
-            <h2 className="font-serif text-[21px] font-medium">
-              {user.name || "Your Name"}
-            </h2>
-
-            <p className="mt-1 font-mono text-xs text-black/50">
-              {user.email || "—"}
+      <section className="card flex flex-wrap items-start gap-6 p-6 sm:p-8">
+        <Avatar
+          name={user.name || user.email}
+          src={user.image_url}
+          className="h-20 w-20 text-3xl"
+        />
+        <div className="min-w-0 flex-1 basis-64">
+          <h2 className="text-2xl font-bold tracking-tight">
+            {user.name || "Add your name"}
+          </h2>
+          <p className="break-words text-muted">{user.email}</p>
+          <p className="mt-4 max-w-[65ch] whitespace-pre-wrap">
+            {user.bio || "No bio yet. Add a line about what you're learning."}
+          </p>
+          {user.created_at && (
+            <p className="mt-4 text-sm text-muted">
+              Joined {shortDate(user.created_at)}
             </p>
-
-            <p className="mt-5 text-[13.5px] leading-relaxed text-black/70">
-              {user.bio || (
-                <span className="italic text-black/35">
-                  No bio yet — add a line about your work.
-                </span>
-              )}
-            </p>
-
-            <button
-              onClick={() => setShowProfileForm((prev) => !prev)}
-              className="mt-5 w-full rounded-sm bg-[#1f1b16] py-3 font-mono text-[11px] uppercase tracking-wider text-[#f3efe3] transition hover:bg-[#33291d]"
-            >
-              create profile
-            </button>
-            <button
-              onClick={() => setShowProfileEditForm((prev) => !prev)}
-              className="mt-5 w-full rounded-sm bg-[#1f1b16] py-3 font-mono text-[11px] uppercase tracking-wider text-[#f3efe3] transition hover:bg-[#33291d]"
-            >
-              Edit profile
-            </button>
-
-            <div className="my-5 h-px w-full bg-black/10" />
-
-            <div className="mb-2 flex justify-between font-mono text-[11px] text-black/50">
-              <span>Member since</span>
-
-              <span className="text-[#1f1b16]">
-                {user.created_at
-                  ? new Date(user.created_at).toLocaleDateString("en-US", {
-                      month: "short",
-                      year: "numeric",
-                    })
-                  : "—"}
-              </span>
-            </div>
-
-            <div className="flex justify-between font-mono text-[11px] text-black/50">
-              <span>Status</span>
-              <span className="text-[#3e7c74]">Active</span>
-            </div>
-            <div>
-              <button
-                onClick={() => {
-                  router.push("/dashboard");
-                }}
-                className="mb-6 text-sm text-black/50 hover:text-black"
-              >
-                ← Back to dashboard
-              </button>
-            </div>
-          </section>
-          {/* RIGHT SIDE */}
-          <div className="flex flex-col gap-5">
-            {/* WELCOME */}
-            <section className="rounded bg-[#f3efe3] p-7 text-[#1f1b16]">
-              <h1 className="font-serif text-[24px] font-medium">
-                Welcome back
-                {user.name ? `, ${user.name.split(" ")[0]}` : ""}
-              </h1>
-
-              <p className="mt-1.5 text-[13.5px] text-black/60">
-                Here&apos;s where your folio stands today.
-              </p>
-            </section>
-
-            {/* STATS */}
-            <section className="grid gap-5 sm:grid-cols-3">
-              <div className="rounded bg-[#f3efe3] p-5 text-[#1f1b16]">
-                <div className="font-serif text-[30px] font-medium text-[#3e7c74]">
-                  {user.item_count ?? 0}
-                </div>
-
-                <div className="mt-2 font-mono text-[10.5px] uppercase tracking-wider text-black/50">
-                  Portfolio items
-                </div>
-              </div>
-
-              <div className="rounded bg-[#f3efe3] p-5 text-[#1f1b16]">
-                <div className="font-serif text-[30px] font-medium text-[#3e7c74]">
-                  {user.view_count ?? 0}
-                </div>
-
-                <div className="mt-2 font-mono text-[10.5px] uppercase tracking-wider text-black/50">
-                  Profile views
-                </div>
-              </div>
-
-              <div className="rounded bg-[#f3efe3] p-5 text-[#1f1b16]">
-                <div className="font-serif text-[30px] font-medium text-[#3e7c74]">
-                  {profileCompletion}%
-                </div>
-
-                <div className="mt-2 font-mono text-[10.5px] uppercase tracking-wider text-black/50">
-                  Profile complete
-                </div>
-              </div>
-            </section>
-
-            {/* RECENT WORK */}
-            <section className="rounded bg-[#f3efe3] p-6 text-[#1f1b16]">
-              <div className="flex items-baseline justify-between">
-                <h2 className="font-serif text-[17px] font-medium">
-                  Recent work
-                </h2>
-
-                <span className="font-mono text-[10px] text-black/40">
-                  PROOF SHEET
-                </span>
-              </div>
-
-              <div className="my-4 h-px bg-black/10" />
-
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-                {/* Add project */}
-                <button
-                  onClick={() => router.push("/projects/new")}
-                  className="aspect-square rounded-sm border border-dashed border-black/20 bg-[#ebe6d7] p-3 font-mono text-[10px] text-black/45 transition hover:border-[#3e7c74] hover:text-[#3e7c74]"
-                >
-                  + Add your first piece
-                </button>
-
-                {/* Empty placeholders */}
-                {[1, 2, 3].map((item) => (
-                  <div
-                    key={item}
-                    className="flex aspect-square items-center justify-center rounded-sm border border-dashed border-black/15 bg-[#ebe6d7] p-3 text-center font-mono text-[10px] text-black/25"
-                  >
-                    FRAME {String(item).padStart(2, "0")}
-                  </div>
-                ))}
-              </div>
-            </section>
-          </div>
+          )}
         </div>
-
-        {/* QUICK ACTIONS */}
-        <section className="mt-5 grid gap-5 sm:grid-cols-3">
+        {user.name ? (
           <button
-            onClick={() => router.push("/dashboard/exercises")}
-            className="rounded bg-[#201f1b] p-5 text-left transition hover:bg-[#282721]"
+            type="button"
+            onClick={() => openForm("edit")}
+            className="btn btn-secondary"
           >
-            <span className="font-mono text-[10px] uppercase tracking-widest text-[#56a89b]">
-              01
-            </span>
-
-            <h3 className="mt-3 font-serif text-lg">Exercises</h3>
-
-            <p className="mt-1 text-xs leading-relaxed text-white/45">
-              Test your understanding with hands-on technical exercises.
-            </p>
+            Edit profile
           </button>
-
+        ) : (
           <button
-            onClick={() => router.push("dashboard/projects")}
-            className="rounded bg-[#201f1b] p-5 text-left transition hover:bg-[#282721]"
+            type="button"
+            onClick={() => openForm("create")}
+            className="btn btn-primary"
           >
-            <span className="font-mono text-[10px] uppercase tracking-widest text-[#56a89b]">
-              02
-            </span>
-
-            <h3 className="mt-3 font-serif text-lg">Projects</h3>
-
-            <p className="mt-1 text-xs leading-relaxed text-white/45">
-              Build projects and prove what you can actually do.
-            </p>
+            Create profile
           </button>
+        )}
+      </section>
 
-          <button
-            onClick={() => router.push("dashboard/code-review")}
-            className="rounded bg-[#201f1b] p-5 text-left transition hover:bg-[#282721]"
+      <section className="mt-10">
+        <div className="mb-4 flex items-baseline justify-between gap-4">
+          <h2 className="text-xl font-bold">Recent work</h2>
+          {work && (
+            <Link href="/dashboard/progress" className="link text-sm">
+              {work.total_xp} XP, see progress
+            </Link>
+          )}
+        </div>
+        {work && work.recent.length === 0 && (
+          <Empty
+            action={
+              <Link href="/dashboard/exercises" className="btn btn-primary">
+                See exercises
+              </Link>
+            }
           >
-            <span className="font-mono text-[10px] uppercase tracking-widest text-[#56a89b]">
-              03
-            </span>
-
-            <h3 className="mt-3 font-serif text-lg">Code reviews</h3>
-
-            <p className="mt-1 text-xs leading-relaxed text-white/45">
-              Get feedback on your code and improve your engineering skills.
-            </p>
-          </button>
-        </section>
-      </div>
-    </main>
+            Nothing yet. Exercises you submit show up here.
+          </Empty>
+        )}
+        {work && work.recent.length > 0 && (
+          <ul className="card divide-y divide-line">
+            {work.recent.map((s) => (
+              <li
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 p-4"
+              >
+                <span>
+                  <span className="block font-semibold">{s.exercise_name}</span>
+                  <span className="text-sm text-muted">
+                    {dateTime(s.submitted_at)}
+                  </span>
+                </span>
+                <TestsBadge
+                  passed={s.passed_tests}
+                  total={s.total_tests}
+                  done={s.is_completed}
+                />
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+    </>
   );
 }

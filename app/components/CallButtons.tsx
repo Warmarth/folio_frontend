@@ -26,10 +26,8 @@ export default function CallButtons({ call }: { call: CallLinks }) {
   const selected = options.find((o) => o.provider === choice) ?? options[0];
   const several = options.length > 1;
 
-  const base =
-    "rounded-lg border border-black/20 px-4 py-2 text-sm font-medium";
-  const active = `${base} hover:bg-black/5`;
-  const off = `${base} cursor-not-allowed opacity-40`;
+  const active = "btn btn-secondary";
+  const off = `${active} cursor-not-allowed opacity-50`;
 
   const callButton = (kind: "video" | "voice") => {
     const text = `${kind === "video" ? "Video call" : "Voice call"}${several ? ` with ${selected.label}` : ""}`;
@@ -52,14 +50,14 @@ export default function CallButtons({ call }: { call: CallLinks }) {
   return (
     <>
       {several && (
-        <label className="flex items-center gap-2 text-sm text-black/60">
+        <label className="flex items-center gap-2 text-sm text-muted">
           Call with
           <select
             value={selected.provider}
             onChange={(e) =>
               setChoice(e.target.value as CallOption["provider"])
             }
-            className="rounded-lg border border-black/20 bg-white px-3 py-2 text-sm text-black"
+            className="input w-auto py-2 text-sm"
           >
             {options.map((o) => (
               <option
@@ -76,7 +74,7 @@ export default function CallButtons({ call }: { call: CallLinks }) {
       )}
       {callButton("video")}
       {callButton("voice")}
-      <p className="basis-full text-xs text-black/40">
+      <p className="basis-full text-sm text-muted">
         {selected.available
           ? "Calls open in a new tab."
           : `${selected.label} calls aren't set up yet.`}

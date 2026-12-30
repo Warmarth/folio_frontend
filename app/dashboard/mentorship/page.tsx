@@ -1,15 +1,21 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { mentors } from "@/lib/api/serverRequests";
 import { MentorProfile } from "@/types/learners/mentorTypes";
+import {
+  Avatar,
+  Empty,
+  Loading,
+  Notice,
+  PageHeader,
+} from "@/app/components/ui";
 
 export default function MentorshipPage() {
-  const router = useRouter();
-
   const [profiles, setProfiles] = useState<MentorProfile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
   useEffect(() => {
     const fetchProfiles = async () => {
@@ -18,6 +24,7 @@ export default function MentorshipPage() {
         setProfiles(data.data || []);
       } catch (error) {
         console.error("Error fetching mentors:", error);
+        setError("Could not load mentors. Please refresh the page.");
       } finally {
         setLoading(false);
       }
@@ -26,78 +33,47 @@ export default function MentorshipPage() {
     fetchProfiles();
   }, []);
 
-  if (loading) {
-    return (
-      <main className="p-8">
-        <h1 className="mb-4 text-2xl font-bold">Mentorship</h1>
-        <p>Loading mentors...</p>
-      </main>
-    );
-  }
-
   return (
     <>
-      <div className="mx-auto max-w-6xl">
-        <h1 className="mb-2 text-2xl font-bold">Find a Mentor</h1>
+      <PageHeader title="Find a mentor">
+        Read what each mentor does, then send a request to the one that fits.
+      </PageHeader>
 
-        <p className="mb-6 text-gray-500">
-          Choose a mentor and start learning.
-        </p>
+      {loading && <Loading>Loading mentors...</Loading>}
+      {error && <Notice kind="error">{error}</Notice>}
+      {!loading && !error && profiles.length === 0 && (
+        <Empty>No mentors have joined yet. Please check again soon.</Empty>
+      )}
 
-        {profiles.length > 0 ? (
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-            {profiles.map((profile) => (
-              <div
-                key={profile.id}
-                onClick={() =>
-                  router.push(`/dashboard/mentorship/${profile.id}`)
-                }
-                className="cursor-pointer rounded-xl border bg-white p-5 transition hover:-translate-y-1 hover:shadow-md"
-              >
-                {/* image_url */}
-                {profile.image_url ? (
-                  <img
-                    src={profile.image_url}
-                    alt={profile.name || "Mentor"}
-                    className="mb-4 h-40 w-full rounded-lg object-cover"
-                  />
-                ) : (
-                  <div className="mb-4 flex h-40 items-center justify-center rounded-lg bg-gray-100 text-4xl font-bold">
-                    {profile.name?.charAt(0).toUpperCase() || "M"}
-                  </div>
+      <ul className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {profiles.map((profile) => (
+          <li key={profile.id}>
+            <Link
+              href={`/dashboard/mentorship/${profile.id}`}
+              className="card flex h-full items-start gap-4 p-5 transition-colors hover:border-brand"
+            >
+              <Avatar
+                name={profile.name}
+                src={profile.image_url}
+                className="h-14 w-14 text-xl"
+              />
+              <span className="min-w-0">
+                <span className="block text-lg font-semibold">
+                  {profile.name || "Unnamed mentor"}
+                </span>
+                {profile.expertise && (
+                  <span className="block font-medium text-brand">
+                    {profile.expertise}
+                  </span>
                 )}
-
-                <h2 className="text-xl font-bold">
-                  {profile.name || "Unnamed Mentor"}
-                </h2>
-
-                <p className="mt-2 line-clamp-2 text-sm text-gray-600">
-                  {profile.bio || "No bio available."}
-                </p>
-
-                <p className="mt-3 text-sm">
-                  <span className="font-semibold">Expertise:</span>{" "}
-                  {profile.expertise || "Not specified"}
-                </p>
-
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    router.push(`/dashboard/mentorship/${profile.id}`);
-                  }}
-                  className="mt-5 w-full rounded-lg bg-black px-4 py-2.5 text-sm font-medium text-white hover:bg-gray-800"
-                >
-                  View Mentor
-                </button>
-              </div>
-            ))}
-          </div>
-        ) : (
-          <div className="rounded-xl border bg-white p-8 text-center">
-            <p className="text-gray-500">No mentors available.</p>
-          </div>
-        )}
-      </div>
+                <span className="mt-2 line-clamp-3 block text-muted">
+                  {profile.bio || "No bio yet"}
+                </span>
+              </span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </>
   );
 }

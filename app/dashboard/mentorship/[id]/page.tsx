@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { MentorProfile, Relationship } from "@/types/learners/mentorTypes";
 import { mentors } from "@/lib/api/serverRequests";
+import { Avatar, BackLink, Empty, Loading, Notice } from "@/app/components/ui";
 
 export default function MentorshipDetailsPage() {
   const params = useParams();
@@ -12,7 +13,8 @@ export default function MentorshipDetailsPage() {
   const [mentor, setMentor] = useState<MentorProfile | null>(null);
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState<Relationship | null>(null);
-
+  const [sending, setSending] = useState(false);
+  const [error, setError] = useState("");
 
   const getRelationshipStatuses = useCallback(async () => {
     try {
@@ -41,6 +43,7 @@ export default function MentorshipDetailsPage() {
         setMentor(data?.data ?? {});
       } catch (error) {
         console.error("Error fetching mentor:", error);
+        setLoading(false);
       }
     };
     fetch_mentor();
@@ -61,98 +64,95 @@ export default function MentorshipDetailsPage() {
     const mentorUserId = mentor?.user_id;
     if (!mentorUserId) return;
 
+    setSending(true);
+    setError("");
     try {
-      const data = await mentors.postMentorRequest(mentorUserId);
-      console.log("Fetched mentor data:", data);
+      await mentors.postMentorRequest(mentorUserId);
 
       await getRelationshipStatuses();
     } catch (error) {
-      console.error("Error fetching mentor:", error);
+      console.error("Error requesting mentorship:", error);
+      setError("Could not send your request. Please try again.");
+    } finally {
+      setSending(false);
     }
   }
 
-  if (loading) {
+  const back = <BackLink href="/dashboard/mentorship">All mentors</BackLink>;
+
+  if (loading) return <Loading>Loading mentor...</Loading>;
+
+  if (!mentor?.name) {
     return (
-      <main className="p-8">
-        <p>Loading mentor...</p>
-      </main>
+      <>
+        {back}
+        <Empty>This mentor doesn&apos;t exist, or has left Folio.</Empty>
+      </>
     );
   }
 
   return (
     <>
-      <div className="mx-auto max-w-3xl">
-        <h1 className="mb-6 text-2xl font-bold">Mentor Profile</h1>
-
-        {mentor?.name ? (
-          <div className="overflow-hidden rounded-2xl border bg-white shadow-sm">
-            {mentor.image_url && (
-              <img
-                src={mentor.image_url}
-                alt={mentor.name}
-                className="h-64 w-full object-cover"
-              />
+      {back}
+      <article className="card max-w-3xl p-6 sm:p-8">
+        <header className="flex flex-wrap items-center gap-5">
+          <Avatar
+            name={mentor.name}
+            src={mentor.image_url}
+            className="h-24 w-24 text-4xl"
+          />
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">{mentor.name}</h1>
+            {mentor.expertise && (
+              <p className="mt-1 text-lg font-medium text-brand">
+                {mentor.expertise}
+              </p>
             )}
-
-            <div className="p-6">
-              <h2 className="text-2xl font-bold">{mentor.name}</h2>
-
-              {mentor.email && (
-                <p className="mt-1 text-gray-500">{mentor.email}</p>
-              )}
-
-              {mentor.bio && (
-                <div className="mt-6">
-                  <h3 className="font-semibold">About</h3>
-                  <p className="mt-2 text-gray-600">{mentor.bio}</p>
-                </div>
-              )}
-
-              {mentor.expertise && (
-                <div className="mt-6">
-                  <h3 className="font-semibold">Expertise</h3>
-                  <p className="mt-2 text-gray-600">{mentor.expertise}</p>
-                </div>
-              )}
-
-              {status?.status === "active" ? (
-                <button
-                  className="mt-8 rounded-lg bg-gray-300 px-5 py-3 font-medium text-gray-700"
-                  disabled
-                >
-                  Mentorship Active
-                </button>
-              ) : status?.status === "pending" ? (
-                <button
-                  className="mt-8 rounded-lg bg-gray-300 px-5 py-3 font-medium text-gray-700"
-                  disabled
-                >
-                  Request Pending
-                </button>
-              ) : status?.status === "declined" ? (
-                <button
-                  className="mt-8 rounded-lg bg-black px-5 py-3 font-medium text-white hover:bg-gray-800"
-                  onClick={StartMentorship}
-                >
-                  Request Again
-                </button>
-              ) : (
-                <button
-                  className="mt-8 rounded-lg bg-black px-5 py-3 font-medium text-white hover:bg-gray-800"
-                  onClick={StartMentorship}
-                >
-                  Start Mentorship
-                </button>
-              )}
-              {status?.status === "ended"}
-            </div>
+            {mentor.email && (
+              <p className="mt-1 break-all text-muted">{mentor.email}</p>
+            )}
           </div>
-        ) : (
-          <div className="rounded-xl border bg-white p-6">
-            <p>Mentor not found.</p>
-          </div>
+        </header>
+
+        {mentor.bio && (
+          <p className="mt-6 max-w-[65ch] whitespace-pre-wrap text-lg leading-relaxed">
+            {mentor.bio}
+          </p>
         )}
-      </div>
+
+        <div className="mt-8 border-t border-line pt-6">
+          {error && (
+            <div className="mb-4">
+              <Notice kind="error">{error}</Notice>
+            </div>
+          )}
+          {status?.status === "active" ? (
+            <p className="font-medium text-pass">
+              {mentor.name} is your mentor. Their exercises are open to you.
+            </p>
+          ) : status?.status === "pending" ? (
+            <p className="font-medium text-warn">
+              Request sent. You&apos;ll get their exercises once they accept.
+            </p>
+          ) : (
+            <>
+              {status?.status === "declined" && (
+                <p className="mb-4 text-muted">
+                  Your last request was declined. You can ask again.
+                </p>
+              )}
+              <button
+                type="button"
+                onClick={StartMentorship}
+                disabled={sending}
+                className="btn btn-primary"
+              >
+                {sending ? "Sending..." : "Request mentorship"}
+              </button>
+            </>
+          )}
+        </div>
+      </article>
     </>
   );
 }

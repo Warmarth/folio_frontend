@@ -19,7 +19,12 @@ type RunResult = {
 };
 
 // Visible example tests come from the exercise; hidden ones carry no content.
-type ExampleTest = { id: string; stdin?: string; expected_output?: string; is_hidden: boolean };
+type ExampleTest = {
+  id: string;
+  stdin?: string;
+  expected_output?: string;
+  is_hidden: boolean;
+};
 
 type TestResult = {
   test_id: string;
@@ -49,20 +54,26 @@ type Props = {
   className?: string; // height of the whole editor
 };
 
-const LANGS: Record<string, { label: string; file: string; starter: string }> = {
-  go: {
-    label: "Go",
-    file: "main.go",
-    starter: 'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("Hello")\n}\n',
-  },
-  python: { label: "Python", file: "main.py", starter: 'print("Hello")\n' },
-  javascript: { label: "JavaScript", file: "main.js", starter: 'console.log("Hello");\n' },
-  typescript: {
-    label: "TypeScript",
-    file: "main.ts",
-    starter: 'const message: string = "Hello";\nconsole.log(message);\n',
-  },
-};
+const LANGS: Record<string, { label: string; file: string; starter: string }> =
+  {
+    go: {
+      label: "Go",
+      file: "main.go",
+      starter:
+        'package main\n\nimport "fmt"\n\nfunc main() {\n\tfmt.Println("Hello")\n}\n',
+    },
+    python: { label: "Python", file: "main.py", starter: 'print("Hello")\n' },
+    javascript: {
+      label: "JavaScript",
+      file: "main.js",
+      starter: 'console.log("Hello");\n',
+    },
+    typescript: {
+      label: "TypeScript",
+      file: "main.ts",
+      starter: 'const message: string = "Hello";\nconsole.log(message);\n',
+    },
+  };
 
 type Status = "connecting" | "connected" | "disconnected";
 const DOT: Record<Status, string> = {
@@ -80,12 +91,16 @@ export default function PlaygroundEditor({
   onSolved,
   className = "h-[80vh]",
 }: Props) {
-  const [language, setLanguage] = useState(lockedLanguage && LANGS[lockedLanguage] ? lockedLanguage : "go");
+  const [language, setLanguage] = useState(
+    lockedLanguage && LANGS[lockedLanguage] ? lockedLanguage : "go",
+  );
   const [status, setStatus] = useState<Status>("disconnected");
   const [notice, setNotice] = useState("");
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
-  const [stdin, setStdin] = useState(() => examples.find((e) => !e.is_hidden)?.stdin ?? "");
+  const [stdin, setStdin] = useState(
+    () => examples.find((e) => !e.is_hidden)?.stdin ?? "",
+  );
   const [panel, setPanel] = useState<"output" | "results">("output");
   const [submitting, setSubmitting] = useState(false);
   const [submission, setSubmission] = useState<Submission | null>(null);
@@ -117,8 +132,15 @@ export default function PlaygroundEditor({
     try {
       const res = await fetch(`${API_URL}/playground/run`, {
         method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ lang: languageRef.current, code: editorRef.current.getValue(), stdin }),
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          lang: languageRef.current,
+          code: editorRef.current.getValue(),
+          stdin,
+        }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
@@ -151,11 +173,17 @@ export default function PlaygroundEditor({
     }
     setSubmitting(true);
     try {
-      const res = await fetch(`${API_URL}/api/submit/post_exercise/${exerciseId}`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
-        body: JSON.stringify({ answer: editorRef.current.getValue() }),
-      });
+      const res = await fetch(
+        `${API_URL}/api/submit/post_exercise/${exerciseId}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ answer: editorRef.current.getValue() }),
+        },
+      );
       const data = await res.json().catch(() => ({}));
       if (res.ok) {
         setSubmission(data.submission);
@@ -177,7 +205,12 @@ export default function PlaygroundEditor({
 
   function resetCode() {
     if (!editorRef.current) return;
-    if (!window.confirm("Reset to the starter code? Your current code will be lost.")) return;
+    if (
+      !window.confirm(
+        "Reset to the starter code? Your current code will be lost.",
+      )
+    )
+      return;
     editorRef.current.setValue(starterCode || LANGS[language].starter);
     if (draftKey) {
       try {
@@ -192,14 +225,19 @@ export default function PlaygroundEditor({
   const isOpen = () => socketRef.current?.readyState === WebSocket.OPEN;
 
   function notify(method: string, params: any) {
-    if (isOpen()) socketRef.current!.send(JSON.stringify({ jsonrpc: "2.0", method, params }));
+    if (isOpen())
+      socketRef.current!.send(
+        JSON.stringify({ jsonrpc: "2.0", method, params }),
+      );
   }
 
   function request(method: string, params: any) {
     return new Promise<any>((resolve) => {
       const id = nextId.current++;
       pending.current.set(id, resolve);
-      socketRef.current!.send(JSON.stringify({ jsonrpc: "2.0", id, method, params }));
+      socketRef.current!.send(
+        JSON.stringify({ jsonrpc: "2.0", id, method, params }),
+      );
     });
   }
 
@@ -220,7 +258,9 @@ export default function PlaygroundEditor({
   function handleMount(editor: any, monaco: any) {
     editorRef.current = editor;
     monacoRef.current = monaco;
-    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () => runRef.current());
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () =>
+      runRef.current(),
+    );
     openDocument();
 
     // Turn off Monaco's own JS/TS checker so only the language server reports errors.
@@ -254,7 +294,10 @@ export default function PlaygroundEditor({
           if (!isOpen() || languageRef.current !== lang) return null;
           const res = await request("textDocument/hover", {
             textDocument: { uri: docUri.current },
-            position: { line: position.lineNumber - 1, character: position.column - 1 },
+            position: {
+              line: position.lineNumber - 1,
+              character: position.column - 1,
+            },
           });
           if (!res?.contents) return null;
           const c = res.contents;
@@ -262,7 +305,9 @@ export default function PlaygroundEditor({
             typeof c === "string"
               ? c
               : Array.isArray(c)
-                ? c.map((x: any) => (typeof x === "string" ? x : x.value)).join("\n\n")
+                ? c
+                    .map((x: any) => (typeof x === "string" ? x : x.value))
+                    .join("\n\n")
                 : c.value;
           return { contents: [{ value }] };
         },
@@ -289,7 +334,11 @@ export default function PlaygroundEditor({
     const model = editorRef.current?.getModel();
     if (!monaco || !docUri.current || !model) return;
     // Ignore other files such as go.mod or tsconfig.json.
-    if (monaco.Uri.parse(params.uri).toString() !== monaco.Uri.parse(docUri.current).toString()) return;
+    if (
+      monaco.Uri.parse(params.uri).toString() !==
+      monaco.Uri.parse(docUri.current).toString()
+    )
+      return;
 
     const sev: Record<number, number> = {
       1: monaco.MarkerSeverity.Error,
@@ -333,12 +382,16 @@ export default function PlaygroundEditor({
 
     if (!WS_URL) {
       setStatus("disconnected");
-      setNotice("Error checking isn't set up here. You can still run your code.");
+      setNotice(
+        "Error checking isn't set up here. You can still run your code.",
+      );
       return;
     }
 
     setStatus("connecting");
-    const socket = new WebSocket(`${WS_URL}/?lang=${lang}&token=${encodeURIComponent(token)}`);
+    const socket = new WebSocket(
+      `${WS_URL}/?lang=${lang}&token=${encodeURIComponent(token)}`,
+    );
     socketRef.current = socket;
 
     socket.onopen = () => {
@@ -358,17 +411,23 @@ export default function PlaygroundEditor({
         pending.current.delete(msg.id);
         return;
       }
-      if (msg.method === "textDocument/publishDiagnostics") showDiagnostics(msg.params);
+      if (msg.method === "textDocument/publishDiagnostics")
+        showDiagnostics(msg.params);
     };
     socket.onclose = (event) => {
       if (socketRef.current !== socket) return;
       socketRef.current = null;
       setStatus("disconnected");
-      if (event.code === 1013) setNotice("Server is busy. Try again in a moment.");
-      else if (event.code === 1011) setNotice("Error checking stopped. You can still run your code.");
-      else if (event.reason === "idle") setNotice("Disconnected after inactivity. Click Reconnect.");
-      else if (event.reason === "Too many messages") setNotice("Too many requests. Please slow down.");
-      else if (event.code === 1008) setNotice("Session not accepted. Please log in again.");
+      if (event.code === 1013)
+        setNotice("Server is busy. Try again in a moment.");
+      else if (event.code === 1011)
+        setNotice("Error checking stopped. You can still run your code.");
+      else if (event.reason === "idle")
+        setNotice("Disconnected after inactivity. Click Reconnect.");
+      else if (event.reason === "Too many messages")
+        setNotice("Too many requests. Please slow down.");
+      else if (event.code === 1008)
+        setNotice("Session not accepted. Please log in again.");
     };
   }
 
@@ -403,19 +462,24 @@ export default function PlaygroundEditor({
   const tab = (name: "output" | "results", label: string) => (
     <button
       onClick={() => setPanel(name)}
-      className={`px-3 py-1.5 text-xs ${panel === name ? "border-b-2 border-white text-white" : "text-white/50 hover:text-white/80"}`}
+      className={`min-h-10 px-4 text-sm font-medium ${panel === name ? "border-b-2 border-marker text-white" : "text-white/65 hover:text-white"}`}
     >
       {label}
     </button>
   );
 
   return (
-    <div className={`flex ${className} flex-col overflow-hidden rounded border border-white/10 bg-[#1e1e1e]`}>
-      <div className="flex items-center gap-3 border-b border-white/10 px-3 py-2 text-sm text-white/70">
+    <div
+      className={`flex ${className} flex-col overflow-hidden rounded-lg bg-[#1e1e1e]`}
+    >
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-white/10 px-3 py-2 text-sm text-white/70">
         {lockedLanguage ? (
-          <span className="rounded border border-white/10 px-2 py-1">{LANGS[language].label}</span>
+          <span className="rounded border border-white/10 px-2 py-1">
+            {LANGS[language].label}
+          </span>
         ) : (
           <select
+            aria-label="Language"
             value={language}
             onChange={(e) => setLanguage(e.target.value)}
             className="rounded border border-white/10 bg-transparent px-2 py-1"
@@ -429,17 +493,27 @@ export default function PlaygroundEditor({
         )}
         <span className="flex items-center gap-2">
           <span className={`h-2 w-2 rounded-full ${DOT[status]}`} />
-          {status}
+          {status === "connected"
+            ? "Error checking on"
+            : status === "connecting"
+              ? "Connecting"
+              : "Error checking off"}
         </span>
         {notice && <span className="text-yellow-500">{notice}</span>}
         {status === "disconnected" && (
-          <button onClick={() => connect(language)} className="rounded px-2 py-1 hover:bg-white/5">
+          <button
+            onClick={() => connect(language)}
+            className="rounded px-2 py-1 hover:bg-white/5"
+          >
             Reconnect
           </button>
         )}
         <div className="ml-auto flex items-center gap-2">
           {exerciseId && (
-            <button onClick={resetCode} className="rounded px-2 py-1 hover:bg-white/5">
+            <button
+              onClick={resetCode}
+              className="rounded px-2 py-1 hover:bg-white/5"
+            >
               Reset
             </button>
           )}
@@ -447,17 +521,17 @@ export default function PlaygroundEditor({
             onClick={run}
             disabled={running || submitting}
             title="Run (Ctrl+Enter)"
-            className="rounded bg-green-600 px-3 py-1 font-medium text-white hover:bg-green-500 disabled:opacity-50"
+            className="min-h-9 rounded-md border border-white/30 px-4 py-1 font-semibold text-white hover:border-white disabled:opacity-50"
           >
-            {running ? "Running..." : "▷ Run"}
+            {running ? "Running..." : "Run"}
           </button>
           {exerciseId && (
             <button
               onClick={submit}
               disabled={submitting || running || solved}
-              className="rounded bg-white px-3 py-1 font-medium text-black hover:bg-white/90 disabled:opacity-60"
+              className="min-h-9 rounded-md bg-marker px-4 py-1 font-semibold text-ink hover:bg-marker/90 disabled:opacity-60"
             >
-              {solved ? "Solved ✓" : submitting ? "Grading..." : "Submit"}
+              {solved ? "Solved" : submitting ? "Grading..." : "Submit"}
             </button>
           )}
         </div>
@@ -470,19 +544,32 @@ export default function PlaygroundEditor({
           <Editor
             height="100%"
             language={language}
-            path={exerciseId ? `exercise/${exerciseId}/${LANGS[language].file}` : `playground/${LANGS[language].file}`}
-            defaultValue={exerciseId ? (initialCode ?? "") : LANGS[language].starter}
+            path={
+              exerciseId
+                ? `exercise/${exerciseId}/${LANGS[language].file}`
+                : `playground/${LANGS[language].file}`
+            }
+            defaultValue={
+              exerciseId ? (initialCode ?? "") : LANGS[language].starter
+            }
             onMount={handleMount}
             onChange={handleChange}
             theme="vs-dark"
-            options={{ minimap: { enabled: false }, fontSize: 14, automaticLayout: true }}
+            options={{
+              minimap: { enabled: false },
+              fontSize: 14,
+              automaticLayout: true,
+            }}
           />
         )}
       </div>
 
       <div className="shrink-0 border-t border-white/10 px-3 py-2">
-        <label className="mb-1 block text-xs text-white/40">Input for Run (stdin)</label>
+        <label htmlFor="stdin" className="mb-1 block text-sm text-white/60">
+          Input for your program (optional)
+        </label>
         <textarea
+          id="stdin"
           value={stdin}
           onChange={(e) => setStdin(e.target.value)}
           rows={2}
@@ -499,25 +586,44 @@ export default function PlaygroundEditor({
       <div className="h-44 shrink-0 overflow-auto p-3 font-mono text-sm">
         {panel === "output" && (
           <>
-            {!result && !running && <span className="text-white/40">Output appears here. Ctrl+Enter to run.</span>}
+            {!result && !running && (
+              <span className="text-white/60">
+                Output appears here. Ctrl+Enter to run.
+              </span>
+            )}
             {running && <span className="text-white/60">Running...</span>}
-            {result?.error && <div className="text-red-400">{result.error}</div>}
+            {result?.error && (
+              <div className="text-red-400">{result.error}</div>
+            )}
             {result && !result.error && (
               <>
-                {result.stdout && <pre className="whitespace-pre-wrap text-white/90">{result.stdout}</pre>}
-                {result.stderr && <pre className="whitespace-pre-wrap text-red-400">{result.stderr}</pre>}
-                {!result.stdout && !result.stderr && result.exitCode === 0 && !result.timedOut && (
-                  <div className="text-white/50">
-                    Your code ran but printed nothing. Print the result, and read the input if the exercise gives you some.
-                  </div>
+                {result.stdout && (
+                  <pre className="whitespace-pre-wrap text-white/90">
+                    {result.stdout}
+                  </pre>
                 )}
-                <div className="mt-2 text-xs text-white/40">
+                {result.stderr && (
+                  <pre className="whitespace-pre-wrap text-red-400">
+                    {result.stderr}
+                  </pre>
+                )}
+                {!result.stdout &&
+                  !result.stderr &&
+                  result.exitCode === 0 &&
+                  !result.timedOut && (
+                    <div className="text-white/50">
+                      Your code ran but printed nothing. Print the result, and
+                      read the input if the exercise gives you some.
+                    </div>
+                  )}
+                <div className="mt-2 text-xs text-white/60">
                   {result.timedOut
                     ? "Stopped: time limit reached"
                     : result.truncated
                       ? "Output was cut off"
                       : `Exit code ${result.exitCode}`}
-                  {result.durationMs !== undefined && ` · ${(result.durationMs / 1000).toFixed(1)}s`}
+                  {result.durationMs !== undefined &&
+                    ` · ${(result.durationMs / 1000).toFixed(1)}s`}
                 </div>
               </>
             )}
@@ -527,23 +633,42 @@ export default function PlaygroundEditor({
         {panel === "results" && (
           <>
             {!submission && !submitting && !submitError && (
-              <span className="text-white/40">Submit to check your solution against the tests.</span>
+              <span className="text-white/60">
+                Submit to check your solution against the tests.
+              </span>
             )}
-            {submitting && <span className="text-white/60">Grading... this can take a few seconds.</span>}
+            {submitting && (
+              <span className="text-white/60">
+                Grading... this can take a few seconds.
+              </span>
+            )}
             {submitError && <div className="text-red-400">{submitError}</div>}
             {submission && (
               <>
-                <div className={submission.is_completed ? "text-green-400" : "text-red-400"}>
-                  {submission.is_completed ? "✓ All tests passed" : "✗ Not all tests passed"}
-                  {summary && <span className="text-white/60"> · {summary}</span>}
+                <div
+                  className={
+                    submission.is_completed ? "text-green-400" : "text-red-400"
+                  }
+                >
+                  {submission.is_completed
+                    ? "✓ All tests passed"
+                    : "✗ Not all tests passed"}
+                  {summary && (
+                    <span className="text-white/60"> · {summary}</span>
+                  )}
                   {submission.is_completed && submission.score ? (
-                    <span className="text-white/60"> · +{submission.score} XP</span>
+                    <span className="text-white/60">
+                      {" "}
+                      · +{submission.score} XP
+                    </span>
                   ) : null}
                 </div>
                 {aiFeedback && (
                   <div className="mt-3 rounded border border-white/10 bg-white/5 p-3">
-                    <div className="mb-1 text-xs text-white/40">Feedback</div>
-                    <p className="whitespace-pre-wrap font-sans text-sm text-white/80">{aiFeedback}</p>
+                    <div className="mb-1 text-xs text-white/60">Feedback</div>
+                    <p className="whitespace-pre-wrap font-sans text-sm text-white/80">
+                      {aiFeedback}
+                    </p>
                   </div>
                 )}
                 <ul className="mt-3 space-y-2">
@@ -551,19 +676,50 @@ export default function PlaygroundEditor({
                     const example = examples.find((e) => e.id === r.test_id);
                     return (
                       <li key={r.test_id}>
-                        <div className={r.passed ? "text-green-400" : "text-red-400"}>
+                        <div
+                          className={
+                            r.passed ? "text-green-400" : "text-red-400"
+                          }
+                        >
                           {r.passed ? "✓" : "✗"} Test {i + 1}
-                          {r.is_hidden && <span className="text-white/40"> (hidden)</span>}
+                          {r.is_hidden && (
+                            <span className="text-white/60"> (hidden)</span>
+                          )}
                         </div>
                         {!r.passed && !r.is_hidden && (
                           <div className="ml-4 mt-1 space-y-1 text-xs text-white/70">
-                            {example?.stdin ? <div>Input: <span className="text-white/90">{example.stdin}</span></div> : null}
+                            {example?.stdin ? (
+                              <div>
+                                Input:{" "}
+                                <span className="text-white/90">
+                                  {example.stdin}
+                                </span>
+                              </div>
+                            ) : null}
                             {example?.expected_output !== undefined && (
-                              <div>Expected: <span className="text-white/90">{example.expected_output}</span></div>
+                              <div>
+                                Expected:{" "}
+                                <span className="text-white/90">
+                                  {example.expected_output}
+                                </span>
+                              </div>
                             )}
-                            <div>Got: <span className="text-white/90">{r.actual_output || "(nothing)"}</span></div>
-                            {r.stderr && <pre className="whitespace-pre-wrap text-red-400">{r.stderr}</pre>}
-                            {r.timed_out && <div className="text-yellow-500">Time limit reached</div>}
+                            <div>
+                              Got:{" "}
+                              <span className="text-white/90">
+                                {r.actual_output || "(nothing)"}
+                              </span>
+                            </div>
+                            {r.stderr && (
+                              <pre className="whitespace-pre-wrap text-red-400">
+                                {r.stderr}
+                              </pre>
+                            )}
+                            {r.timed_out && (
+                              <div className="text-yellow-500">
+                                Time limit reached
+                              </div>
+                            )}
                           </div>
                         )}
                       </li>

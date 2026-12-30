@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { Exercise } from "@/types/mentors/menteeExercise";
+import { BackLink, Empty, LevelBadge, Loading } from "@/app/components/ui";
+import { cap, shortDate } from "@/lib/format";
 import { mentorExercise } from "@/lib/api/serverRequests";
 
 export default function ExerciseDetailsPage() {
@@ -27,41 +29,54 @@ export default function ExerciseDetailsPage() {
     loadExercise();
   }, [id]);
 
+  if (loading) return <Loading>Loading exercise...</Loading>;
+
   return (
-    <main className="p-8">
-      {loading ? (
-        <p>Loading exercise...</p>
-      ) : exercise ? (
-        <div>
-          <h1 className="text-2xl font-bold mb-4">{exercise.title}</h1>
-          <p className="mb-2">
-            <strong>Description:</strong> {exercise.description}
-          </p>
-          <p className="mb-2">
-            <strong>Level:</strong> {exercise.level}
-          </p>
-          <p className="mb-2">
-            <strong>Category:</strong> {exercise.category}
-          </p>
-          <p className="mb-2">
-            <strong>XP Points:</strong> {exercise.xp_points}
-          </p>
-          <p className="mb-2">
-            <strong>Created At:</strong>{" "}
-            {exercise.created_at
-              ? new Date(exercise.created_at).toLocaleString()
-              : "Not available"}
-          </p>
-          <p className="mb-2">
-            <strong>Instructions:</strong> {exercise.instructions}
-          </p>
-          <p className="mb-2">
-            <strong>Evaluation Criteria:</strong> {exercise.evaluation_criteria}
-          </p>
-        </div>
+    <>
+      <BackLink href="/mentor/exercises">Your exercises</BackLink>
+      {exercise ? (
+        <article className="card max-w-3xl p-6 sm:p-8">
+          <h1 className="text-3xl font-bold tracking-tight">
+            {exercise.title}
+          </h1>
+          <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
+            {exercise.level && <LevelBadge level={exercise.level} />}
+            {exercise.category && (
+              <span className="badge badge-plain">
+                {cap(exercise.category)}
+              </span>
+            )}
+            <span className="badge badge-plain">
+              {exercise.xp_points ?? 0} XP
+            </span>
+            {exercise.created_at && (
+              <span>Created {shortDate(exercise.created_at)}</span>
+            )}
+          </div>
+
+          <p className="mt-6 text-lg leading-relaxed">{exercise.description}</p>
+
+          {[
+            { title: "Instructions", text: exercise.instructions },
+            {
+              title: "What the AI checks for",
+              text: exercise.evaluation_criteria,
+            },
+          ].map(
+            ({ title, text }) =>
+              text && (
+                <section key={title} className="mt-8">
+                  <h2 className="text-lg font-bold">{title}</h2>
+                  <p className="mt-2 whitespace-pre-wrap leading-relaxed">
+                    {text}
+                  </p>
+                </section>
+              ),
+          )}
+        </article>
       ) : (
-        <p>Exercise not found.</p>
+        <Empty>This exercise doesn&apos;t exist, or it was removed.</Empty>
       )}
-    </main>
+    </>
   );
 }

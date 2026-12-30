@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { progress } from "@/lib/api/serverRequests";
 import ProgressView from "@/app/components/progreesview";
+import { Loading, Notice, PageHeader } from "@/app/components/ui";
 import { ProgressData } from "@/types/learners/progress";
 
 export default function ProgressPage() {
@@ -26,17 +27,13 @@ export default function ProgressPage() {
   }, []);
 
   return (
-    <main className="min-h-screen bg-[#f3efe3] p-8">
-      <h1 className="text-3xl font-serif">Progress</h1>
-      <p className="mt-2 text-black/60">
-        Where you are, what to do next, and how it's going.
-      </p>
-
-      <div className="mt-6">
-        {error && <p className="text-sm text-red-600">{error}</p>}
-        {!error && !data && <p className="text-sm text-black/50">Loading...</p>}
-        {data && <ProgressView data={data} />}
-      </div>
-    </main>
+    <>
+      <PageHeader title="Progress">
+        Where you are, and what to do next.
+      </PageHeader>
+      {error && <Notice kind="error">{error}</Notice>}
+      {!error && !data && <Loading />}
+      {data && <ProgressView data={data} />}
+    </>
   );
 }

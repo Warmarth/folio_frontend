@@ -1,11 +1,5 @@
-"use client"
+import SettingsPanel from "@/app/components/SettingsPanel";
 
-
-export default function Settings(){
-
-    return(
-        <div>
-        Settings
-        </div>
-    )
+export default function Settings() {
+  return <SettingsPanel profileHref="/mentor" />;
 }

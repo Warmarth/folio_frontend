@@ -1,10 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { codeReview } from "@/lib/api/serverRequests";
 import SubmissionChat from "@/app/components/SubmissionChat";
 import CallButtons from "@/app/components/CallButtons";
 import { MySubmission, MySubmissionDetail } from "@/types/learners/codeReview";
+import SubmissionList, { Pager } from "./SubmissionList";
+import { Empty, Loading, Notice, PageHeader } from "./ui";
+import { cap, dateTime } from "@/lib/format";
 
 function Detail({ submissionId }: { submissionId: string }) {
   const [submission, setSubmission] = useState<MySubmissionDetail | null>(null);
@@ -14,9 +18,6 @@ function Detail({ submissionId }: { submissionId: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError("");
-    setChatOpen(false);
     codeReview
       .getOne(submissionId)
       .then((res) => {
@@ -33,19 +34,9 @@ function Detail({ submissionId }: { submissionId: string }) {
     };
   }, [submissionId]);
 
-  if (loading)
-    return (
-      <div className="rounded-lg border border-black/10 bg-white p-6 text-sm text-black/50">
-        Loading...
-      </div>
-    );
-  if (!submission) {
-    return (
-      <div className="rounded-lg border border-black/10 bg-white p-6 text-sm text-red-600">
-        {error || "Not found."}
-      </div>
-    );
-  }
+  if (loading) return <Loading />;
+  if (!submission)
+    return <Notice kind="error">{error || "Submission not found."}</Notice>;
 
   // The server sends "Passed 3 of 4 tests." and, when available, the AI's note after a blank line.
   const [summary, ...noteParts] = (submission.feedback ?? "").split("\n\n");
@@ -53,65 +44,89 @@ function Detail({ submissionId }: { submissionId: string }) {
   const tests = submission.test_results ?? [];
 
   return (
-    <div className="space-y-6 rounded-lg border border-black/10 bg-white p-6">
+    <div className="card space-y-8 p-5 sm:p-7">
       <header>
-        <h2 className="text-2xl font-serif">{submission.exercise_name}</h2>
-        <div className="mt-2 flex flex-wrap gap-2 text-xs">
-          <span className="rounded-full bg-[#1f1b16] px-3 py-1 text-[#f3efe3]">
-            {submission.language}
-          </span>
+        <h2 className="text-2xl font-bold tracking-tight">
+          {submission.exercise_name}
+        </h2>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
+          <span className="badge badge-plain">{cap(submission.language)}</span>
           <span
-            className={`rounded-full px-3 py-1 text-white ${submission.is_completed ? "bg-green-600" : "bg-red-600"}`}
+            className={`badge ${submission.is_completed ? "badge-pass" : "badge-fail"}`}
           >
             {submission.is_completed ? "Tests passed" : "Tests failing"}
           </span>
           {submission.reviewed_at && (
-            <span className="rounded-full border border-black/20 px-3 py-1">
-              Reviewed by your mentor
-            </span>
+            <span className="badge badge-brand">Reviewed by your mentor</span>
           )}
           {submission.submitted_at && (
-            <span className="rounded-full border border-black/20 px-3 py-1">
-              {new Date(submission.submitted_at).toLocaleString()}
-            </span>
+            <span>{dateTime(submission.submitted_at)}</span>
           )}
         </div>
       </header>
 
       <section>
-        <h3 className="mb-2 text-sm font-semibold">Your code</h3>
-        <pre className="max-h-96 overflow-auto rounded bg-[#1e1e1e] p-4 font-mono text-sm text-white/90">
-          {submission.answer}
-        </pre>
+        <h3 className="mb-2 text-lg font-bold">
+          Mentor feedback
+          {submission.mentor_name ? (
+            <span className="font-normal text-muted">
+              {" "}
+              from {submission.mentor_name}
+            </span>
+          ) : null}
+        </h3>
+        {submission.mentor_comment ? (
+          <p className="max-w-[75ch] whitespace-pre-wrap rounded-md bg-marker p-4 text-lg leading-snug">
+            {submission.mentor_comment}
+          </p>
+        ) : (
+          <p className="text-muted">
+            {submission.reviewed_at
+              ? "Your mentor reviewed this without leaving a note."
+              : "Your mentor hasn't reviewed this yet."}
+          </p>
+        )}
+      </section>
+
+      <section>
+        <h3 className="mb-2 text-lg font-bold">Your code</h3>
+        <pre className="code-block max-h-96">{submission.answer}</pre>
       </section>
 
       {tests.length > 0 && (
         <section>
-          <h3 className="mb-2 text-sm font-semibold">
+          <h3 className="mb-2 text-lg font-bold">
             Tests{" "}
             {summary && (
-              <span className="font-normal text-black/50">· {summary}</span>
+              <span className="text-sm font-normal text-muted">{summary}</span>
             )}
           </h3>
-          <ul className="space-y-2 text-sm">
+          <ul className="divide-y divide-line rounded-md border border-line">
             {tests.map((t, i) => (
-              <li key={t.test_id}>
-                <div className={t.passed ? "text-green-700" : "text-red-700"}>
-                  {t.passed ? "✓" : "✗"} Test {i + 1}
+              <li key={t.test_id} className="px-4 py-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span
+                    className={`badge ${t.passed ? "badge-pass" : "badge-fail"}`}
+                  >
+                    {t.passed ? "Passed" : "Failed"}
+                  </span>
+                  Test {i + 1}
                   {t.is_hidden && (
-                    <span className="text-black/40"> (hidden)</span>
+                    <span className="text-sm text-muted">hidden</span>
                   )}
                 </div>
                 {!t.passed && !t.is_hidden && (
-                  <div className="ml-5 mt-1 space-y-1 font-mono text-xs text-black/70">
+                  <div className="mt-2 space-y-1 font-mono text-sm">
                     <div>Got: {t.actual_output || "(nothing)"}</div>
                     {t.stderr && (
-                      <pre className="whitespace-pre-wrap text-red-700">
+                      <pre className="whitespace-pre-wrap text-fail">
                         {t.stderr}
                       </pre>
                     )}
                     {t.timed_out && (
-                      <div className="text-amber-700">Time limit reached</div>
+                      <div className="font-sans text-warn">
+                        Time limit reached
+                      </div>
                     )}
                   </div>
                 )}
@@ -122,43 +137,18 @@ function Detail({ submissionId }: { submissionId: string }) {
       )}
 
       <section>
-        <h3 className="mb-2 text-sm font-semibold">AI feedback</h3>
+        <h3 className="mb-2 text-lg font-bold">AI feedback</h3>
         {aiNote ? (
-          <p className="whitespace-pre-wrap rounded border border-black/10 bg-black/5 p-3 text-sm">
+          <p className="max-w-[75ch] whitespace-pre-wrap rounded-md bg-paper p-4 leading-relaxed">
             {aiNote}
           </p>
         ) : (
-          <p className="text-sm text-black/50">
-            No AI feedback for this submission.
-          </p>
+          <p className="text-muted">No AI feedback for this submission.</p>
         )}
       </section>
 
       <section>
-        <h3 className="mb-2 text-sm font-semibold">
-          Mentor feedback
-          {submission.mentor_name ? (
-            <span className="font-normal text-black/50">
-              {" "}
-              · {submission.mentor_name}
-            </span>
-          ) : null}
-        </h3>
-        {submission.mentor_comment ? (
-          <p className="whitespace-pre-wrap rounded border border-black/10 bg-black/5 p-3 text-sm">
-            {submission.mentor_comment}
-          </p>
-        ) : (
-          <p className="text-sm text-black/50">
-            {submission.reviewed_at
-              ? "Your mentor reviewed this without leaving a note."
-              : "Your mentor hasn't reviewed this yet."}
-          </p>
-        )}
-      </section>
-
-      <section>
-        <h3 className="mb-2 text-sm font-semibold">
+        <h3 className="mb-2 text-lg font-bold">
           Talk to {submission.mentor_name ?? "your mentor"}
         </h3>
         {submission.call ? (
@@ -167,7 +157,7 @@ function Detail({ submissionId }: { submissionId: string }) {
               <button
                 type="button"
                 onClick={() => setChatOpen((o) => !o)}
-                className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+                className="btn btn-primary"
               >
                 {chatOpen ? "Close chat" : "Chat"}
               </button>
@@ -180,9 +170,9 @@ function Detail({ submissionId }: { submissionId: string }) {
             )}
           </>
         ) : (
-          <p className="text-sm text-black/50">
-            You're no longer in this mentor's group, so chat and calls are
-            closed. Your code and feedback stay here.
+          <p className="text-muted">
+            You&apos;re no longer in this mentor&apos;s group, so chat and calls
+            are closed. Your code and feedback stay here.
           </p>
         )}
       </section>
@@ -201,12 +191,11 @@ export default function CodeReviewPage() {
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError("");
     codeReview
       .getMine(page)
       .then((res) => {
         if (cancelled) return;
+        setError("");
         setRows(res.data);
         setHasNext(res.pagination.has_next);
         setHasPrev(res.pagination.has_prev);
@@ -223,86 +212,59 @@ export default function CodeReviewPage() {
   }, [page]);
 
   return (
-    <main className="min-h-screen bg-[#f3efe3] p-8">
-      <h1 className="text-3xl font-serif">Code review</h1>
-      <p className="mt-2 text-black/60">
+    <>
+      <PageHeader title="Code review">
         Your submitted code, the feedback on it, and a way to reach your mentor.
-      </p>
+      </PageHeader>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-[320px_1fr]">
-        <section className="space-y-2">
-          {loading && <p className="text-sm text-black/50">Loading...</p>}
-          {error && <p className="text-sm text-red-600">{error}</p>}
-          {!loading && !error && rows.length === 0 && (
-            <p className="rounded-lg border border-dashed border-black/20 p-6 text-center text-sm text-black/50">
-              Nothing to review yet. Submit an exercise and it will appear here.
-            </p>
-          )}
+      {error && <Notice kind="error">{error}</Notice>}
+      {loading && <Loading />}
+      {!loading && !error && rows.length === 0 && (
+        <Empty
+          action={
+            <Link href="/dashboard/exercises" className="btn btn-primary">
+              See exercises
+            </Link>
+          }
+        >
+          Nothing to review yet. Submit an exercise and it shows up here.
+        </Empty>
+      )}
 
-          {rows.map((row) => (
-            <button
-              key={row.id}
-              onClick={() => setSelectedId(row.id)}
-              className={`block w-full rounded-lg border bg-white p-3 text-left hover:border-black/40 ${
-                selectedId === row.id ? "border-black" : "border-black/10"
-              }`}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate font-medium">
-                  {row.exercise_name}
-                </span>
-                {row.total_tests > 0 && (
-                  <span
-                    className={`shrink-0 rounded-full px-2 py-0.5 text-xs text-white ${
-                      row.is_completed ? "bg-green-600" : "bg-red-600"
-                    }`}
-                  >
-                    {row.passed_tests}/{row.total_tests}
-                  </span>
-                )}
-              </div>
-              <div className="mt-1 flex items-center justify-between text-xs text-black/40">
-                <span>
-                  {row.submitted_at
-                    ? new Date(row.submitted_at).toLocaleString()
-                    : ""}
-                </span>
-                {row.reviewed_at && <span>Mentor reviewed</span>}
-              </div>
-            </button>
-          ))}
+      {rows.length > 0 && (
+        <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-[300px_minmax(0,1fr)]">
+          <section aria-label="Your submissions">
+            <SubmissionList
+              rows={rows.map((row) => ({ ...row, title: row.exercise_name }))}
+              selectedId={selectedId}
+              onSelect={setSelectedId}
+            />
+            <Pager
+              page={page}
+              hasPrev={hasPrev}
+              hasNext={hasNext}
+              onChange={(next) => {
+                setLoading(true);
+                setPage(next);
+              }}
+            />
+          </section>
 
-          {(hasPrev || hasNext) && (
-            <div className="flex items-center justify-between pt-2 text-sm">
-              <button
-                disabled={!hasPrev}
-                onClick={() => setPage((p) => p - 1)}
-                className="rounded border bg-white px-3 py-1 disabled:opacity-40"
-              >
-                Previous
-              </button>
-              <span className="text-black/50">Page {page}</span>
-              <button
-                disabled={!hasNext}
-                onClick={() => setPage((p) => p + 1)}
-                className="rounded border bg-white px-3 py-1 disabled:opacity-40"
-              >
-                Next
-              </button>
-            </div>
-          )}
-        </section>
-
-        <section>
-          {selectedId ? (
-            <Detail submissionId={selectedId} />
-          ) : (
-            <div className="rounded-lg border border-dashed border-black/20 p-10 text-center text-sm text-black/50">
-              Pick a submission to see your code and the feedback.
-            </div>
-          )}
-        </section>
-      </div>
-    </main>
+          <section
+            id="submission-detail"
+            aria-label="Submission"
+            className="scroll-mt-20"
+          >
+            {selectedId ? (
+              <Detail key={selectedId} submissionId={selectedId} />
+            ) : (
+              <Empty>
+                Pick a submission to see your code and the feedback.
+              </Empty>
+            )}
+          </section>
+        </div>
+      )}
+    </>
   );
 }

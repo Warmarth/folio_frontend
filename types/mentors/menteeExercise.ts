@@ -1,14 +1,12 @@
-
-export interface menteeExerciseData  {
+export interface menteeExerciseData {
   data: Record<string, unknown>;
   id?: string;
   title: string;
   created_at?: string;
   level?: string;
   description?: string;
-  xp_points?:number
-};
-
+  xp_points?: number;
+}
 
 export type Exercise = {
   title?: string;
@@ -21,7 +19,6 @@ export type Exercise = {
   evaluation_criteria?: string;
 };
 
-export interface menteeExerciseResponse{
-    data : menteeExerciseData[]
+export interface menteeExerciseResponse {
+  data: menteeExerciseData[];
 }
-

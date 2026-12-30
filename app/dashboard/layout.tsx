@@ -1,11 +1,35 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
-import { logout } from "@/lib/api/serverRequests";
+import {
+  BookOpen,
+  Code2,
+  House,
+  MessageSquareCode,
+  Settings,
+  TrendingUp,
+  UserRound,
+  Users,
+} from "lucide-react";
+import AppShell, { NavLink } from "@/app/components/AppShell";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+const LINKS: NavLink[] = [
+  { href: "/dashboard", label: "Home", icon: House },
+  { href: "/dashboard/exercises", label: "Exercises", icon: BookOpen },
+  { href: "/dashboard/playground", label: "Playground", icon: Code2 },
+  {
+    href: "/dashboard/code-review",
+    label: "Code review",
+    icon: MessageSquareCode,
+  },
+  { href: "/dashboard/mentorship", label: "Mentorship", icon: Users },
+  { href: "/dashboard/progress", label: "Progress", icon: TrendingUp },
+  { href: "/me", label: "Profile", icon: UserRound },
+  { href: "/dashboard/settings", label: "Settings", icon: Settings },
+];
 
 export default function LearnersLayout({
   children,
@@ -25,7 +49,7 @@ export default function LearnersLayout({
       const token = localStorage.getItem("access_token");
 
       if (!token) {
-        console.log("No access token");
+        router.replace("/login");
         return;
       }
 
@@ -47,123 +71,11 @@ export default function LearnersLayout({
       }
     }
     loadUser();
-  }, []);
+  }, [router]);
 
   return (
-    <div className="min-h-screen flex bg-[#f3efe3]">
-      {/* Sidebar */}
-      <aside className="w-60 min-h-screen bg-[#171613] text-[#f3efe3] p-5 flex flex-col">
-        {/* Brand */}
-        <div className="text-2xl font-serif px-2 pb-8">
-          fol<span className="text-[#56a89b]">io</span>
-        </div>
-
-        {/* Learn */}
-        <div className="mb-6">
-          <p className="text-[10px] uppercase tracking-widest text-white/30 px-2 mb-2">
-            Learn
-          </p>
-
-          <Link
-            href="/dashboard/exercises"
-            className="block px-3 py-2 text-sm text-white/70 hover:bg-white/5 rounded"
-          >
-            ▤ Exercises
-          </Link>
-
-          <Link
-            href="/dashboard/playground"
-            className="flex items-center gap-2 px-3 py-2 text-sm text-white/70 hover:bg-white/5 rounded"
-          >
-            ▷ Playground
-          </Link>
-
-          <a
-            href="/dashboard/code-review"
-            className="block px-3 py-2 text-sm text-white/70 hover:bg-white/5 rounded"
-          >
-            ⌥ Code review
-          </a>
-        </div>
-
-        {/* Grow */}
-        <div className="mb-6">
-          <p className="text-[10px] uppercase tracking-widest text-white/30 px-2 mb-2">
-            Grow
-          </p>
-
-          <Link
-            href="/dashboard/mentorship"
-            className="block px-3 py-2 text-sm text-white/70 hover:bg-white/5 rounded"
-          >
-            ◎ Mentorship
-          </Link>
-
-          <a
-            href="/dashboard/progress"
-            className="block px-3 py-2 text-sm text-white/70 hover:bg-white/5 rounded"
-          >
-            ▲ Progress
-          </a>
-        </div>
-
-        {/* Account */}
-        <div className="mb-6">
-          <p className="text-[10px] uppercase tracking-widest text-white/30 px-2 mb-2">
-            Account
-          </p>
-
-          <a
-            href="/me"
-            className="block px-3 py-2 text-sm text-white/70 hover:bg-white/5 rounded"
-          >
-            ● Profile
-          </a>
-
-          <a
-            href="/dashboard/settings"
-            className="block px-3 py-2 text-sm text-white/70 hover:bg-white/5 rounded"
-          >
-            ⚙ Settings
-          </a>
-        </div>
-
-        {/* Push user section to bottom */}
-        <div className="flex-1" />
-
-        {/* User */}
-        <div className="border-t border-white/10 pt-4 px-2">
-          <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center">
-              {user.image_url ? (
-                <img
-                  src={user.image_url}
-                  alt={user.name || "Profile photo"}
-                  className="h-full w-full object-cover"
-                />
-              ) : (
-                <p> ?</p>
-              )}
-            </div>
-            <p className="text-sm truncate">{user.name || "Unnamed"}</p>
-
-            <p className="text-[10px] text-white/40 truncate">
-              {user.email || "—"}
-            </p>
-          </div>
-
-          <button
-            className="mt-4 text-[10px] uppercase tracking-wider text-white/40 hover:text-[#b5651d]"
-            onClick={() => {
-              logout();
-              router.push("/login");
-            }}
-          >
-            Sign out
-          </button>
-        </div>
-      </aside>
-      <main className="flex-1 p-8 ">{children}</main>
-    </div>
+    <AppShell role="learner" links={LINKS} user={user}>
+      {children}
+    </AppShell>
   );
 }

@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { X } from "lucide-react";
 
 type CreateEditComponentProps = {
   onClick: () => void;
@@ -16,6 +17,7 @@ type CreateEditComponentProps = {
   setImage: (file: File | null) => void;
 
   creating: boolean;
+  error?: string;
 
   mode?: "create" | "edit";
 };
@@ -30,15 +32,22 @@ export default function CreateEditComponent({
   image,
   setImage,
   creating,
+  error,
   mode = "create",
 }: CreateEditComponentProps) {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
 
   const isEdit = mode === "edit";
 
-  function handleImageChange(
-    e: React.ChangeEvent<HTMLInputElement>
-  ) {
+  useEffect(() => {
+    const close = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClick();
+    };
+    window.addEventListener("keydown", close);
+    return () => window.removeEventListener("keydown", close);
+  }, [onClick]);
+
+  function handleImageChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0] || null;
 
     setImage(file);
@@ -51,134 +60,117 @@ export default function CreateEditComponent({
   }
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-lg bg-[#f3efe3] p-7 text-[#1f1b16] shadow-2xl">
-
-        {/* Close */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto bg-ink/60 p-4">
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="profile-title"
+        className="relative m-auto w-full max-w-md rounded-lg bg-surface p-6 sm:p-7"
+      >
         <button
           type="button"
           onClick={onClick}
-          className="absolute right-5 top-5 flex h-8 w-8 items-center justify-center rounded-full text-black/40 transition hover:bg-black/5 hover:text-black"
+          aria-label="Close"
+          className="absolute right-4 top-4 rounded-md p-2 text-muted hover:bg-paper hover:text-ink"
         >
-          ✕
+          <X size={20} />
         </button>
 
-        {/* Header */}
-        <div className="mb-7">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-[#3e7c74]">
-            Your Folio
-          </p>
+        <h2 id="profile-title" className="text-2xl font-bold tracking-tight">
+          {isEdit ? "Edit your profile" : "Create your profile"}
+        </h2>
+        <p className="mt-1 text-muted">
+          Mentors and other learners can see this.
+        </p>
 
-          <h2 className="mt-2 font-serif text-2xl font-medium">
-            {isEdit ? "Edit your profile" : "Create your profile"}
-          </h2>
-
-          <p className="mt-2 text-sm leading-relaxed text-black/50">
-            {isEdit
-              ? "Update your profile information."
-              : "Tell people a little about yourself and what you are learning or building."}
-          </p>
-        </div>
-
-        {/* Form */}
-        <form onSubmit={onSubmit} className="space-y-5">
-
-          {/* Name */}
+        <form onSubmit={onSubmit} className="mt-6 space-y-5">
           <div>
-            <label className="mb-2 block font-mono text-[10px] uppercase tracking-wider text-black/50">
+            <label htmlFor="profile-name" className="label">
               Name
             </label>
-
             <input
+              id="profile-name"
               type="text"
-              placeholder="e.g. Ibeaka Godson"
               value={name}
               onChange={(e) => setName(e.target.value)}
               required
-              className="w-full rounded-sm border border-black/10 bg-[#ebe6d7] px-4 py-3 text-sm outline-none transition placeholder:text-black/30 focus:border-[#3e7c74] focus:ring-1 focus:ring-[#3e7c74]"
+              autoFocus
+              className="input"
             />
           </div>
 
-          {/* Bio */}
           <div>
-            <label className="mb-2 block font-mono text-[10px] uppercase tracking-wider text-black/50">
+            <label htmlFor="profile-bio" className="label">
               About you
             </label>
-
             <textarea
-              placeholder="Tell us about yourself, your skills, or what you're currently learning..."
+              id="profile-bio"
+              placeholder="What are you learning or building?"
               value={bio}
               onChange={(e) => setBio(e.target.value)}
               rows={4}
-              className="w-full resize-none rounded-sm border border-black/10 bg-[#ebe6d7] px-4 py-3 text-sm leading-relaxed outline-none transition placeholder:text-black/30 focus:border-[#3e7c74] focus:ring-1 focus:ring-[#3e7c74]"
+              className="input resize-y"
             />
           </div>
 
-          {/* Image */}
           <div>
-            <label className="mb-2 block font-mono text-[10px] uppercase tracking-wider text-black/50">
-              Profile photo
-            </label>
-
-            <label className="flex cursor-pointer items-center gap-4 rounded-sm border border-dashed border-black/20 bg-[#ebe6d7] p-4 transition hover:border-[#3e7c74]">
-
-              {/* Preview */}
-              <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#dcd7c8] font-serif text-xl text-black/30">
+            <span className="label">Photo</span>
+            <label className="flex cursor-pointer items-center gap-4 rounded-md border border-dashed border-muted/50 p-4 hover:border-brand has-focus-visible:outline-3 has-focus-visible:outline-brand">
+              <span className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-paper text-xl text-muted">
                 {imagePreview ? (
                   <img
                     src={imagePreview}
-                    alt="Profile preview"
+                    alt="Your new photo"
                     className="h-full w-full object-cover"
                   />
                 ) : (
                   "+"
                 )}
-              </div>
-
-              <div>
-                <p className="font-mono text-[11px] uppercase tracking-wider text-black/70">
+              </span>
+              <span>
+                <span className="block text-sm font-semibold">
                   {image ? "Change photo" : "Choose a photo"}
-                </p>
-
-                <p className="mt-1 text-xs text-black/40">
-                  PNG, JPG or WebP · Max 2MB
-                </p>
-              </div>
-
+                </span>
+                <span className="block text-sm text-muted">
+                  PNG, JPG or WebP, up to 2 MB
+                </span>
+              </span>
               <input
                 type="file"
                 accept="image/png,image/jpeg,image/webp,image/gif"
-                className="hidden"
+                className="sr-only"
                 onChange={handleImageChange}
               />
             </label>
           </div>
 
-          {/* Buttons */}
-          <div className="flex gap-3 pt-2">
+          {error && (
+            <p role="alert" className="text-sm font-medium text-fail">
+              {error}
+            </p>
+          )}
 
+          <div className="flex justify-end gap-3 pt-1">
             <button
               type="button"
               onClick={onClick}
-              className="flex-1 rounded-sm border border-black/10 py-3 font-mono text-[10px] uppercase tracking-wider text-black/50 transition hover:border-black/20 hover:text-black"
+              className="btn btn-secondary"
             >
               Cancel
             </button>
-
             <button
               type="submit"
               disabled={creating}
-              className="flex-1 rounded-sm bg-[#1f1b16] py-3 font-mono text-[10px] uppercase tracking-wider text-[#f3efe3] transition hover:bg-[#33291d] disabled:cursor-not-allowed disabled:opacity-50"
+              className="btn btn-primary"
             >
               {creating
                 ? isEdit
                   ? "Saving..."
                   : "Creating..."
                 : isEdit
-                ? "Save changes"
-                : "Create profile"}
+                  ? "Save changes"
+                  : "Create profile"}
             </button>
-
           </div>
         </form>
       </div>

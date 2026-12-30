@@ -5,6 +5,8 @@ import { mentorSubmittedExercise } from "@/lib/api/serverRequests";
 import SubmissionChat from "@/app/components/SubmissionChat";
 import CallButtons from "@/app/components/CallButtons";
 import { SubmissionDetailData } from "@/types/mentors/menteeSubmission";
+import { Loading, Notice } from "@/app/components/ui";
+import { dateTime } from "@/lib/format";
 
 export default function SubmissionDetail({
   submissionId,
@@ -25,10 +27,6 @@ export default function SubmissionDetail({
 
   useEffect(() => {
     let cancelled = false;
-    setLoading(true);
-    setError("");
-    setSaved(false);
-    setChatOpen(false);
     mentorSubmittedExercise
       .getSubmission(submissionId)
       .then((res) => {
@@ -66,19 +64,9 @@ export default function SubmissionDetail({
     }
   }
 
-  if (loading)
-    return (
-      <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-slate-500">
-        Loading...
-      </div>
-    );
-  if (!submission) {
-    return (
-      <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm text-red-600">
-        {error || "Submission not found."}
-      </div>
-    );
-  }
+  if (loading) return <Loading />;
+  if (!submission)
+    return <Notice kind="error">{error || "Submission not found."}</Notice>;
 
   // The server sends "Passed 3 of 4 tests." and, when available, the AI's note after a blank line.
   const [summary, ...noteParts] = (submission.feedback ?? "").split("\n\n");
@@ -86,95 +74,85 @@ export default function SubmissionDetail({
   const tests = submission.test_results ?? [];
 
   return (
-    <div className="space-y-5 rounded-lg border border-slate-200 bg-white p-6">
+    <div className="card space-y-8 p-5 sm:p-7">
       <header>
-        <p className="text-sm text-slate-500">{submission.exercise_name}</p>
-        <h2 className="mt-1 text-xl font-bold">
+        <h2 className="text-2xl font-bold tracking-tight">
           {submission.user_name ?? "Unknown learner"}
         </h2>
-        <div className="mt-2 flex flex-wrap gap-2 text-xs">
+        <p className="mt-1 text-lg text-muted">{submission.exercise_name}</p>
+        <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
           <span
-            className={`rounded-full px-3 py-1 text-white ${submission.is_completed ? "bg-green-600" : "bg-red-600"}`}
+            className={`badge ${submission.is_completed ? "badge-pass" : "badge-fail"}`}
           >
             {submission.is_completed ? "Tests passed" : "Tests failing"}
           </span>
           {submission.reviewed_at && (
-            <span className="rounded-full border border-slate-300 px-3 py-1">
-              Reviewed
-            </span>
+            <span className="badge badge-brand">Reviewed</span>
           )}
           {submission.submitted_at && (
-            <span className="rounded-full border border-slate-300 px-3 py-1">
-              {new Date(submission.submitted_at).toLocaleString()}
-            </span>
+            <span>{dateTime(submission.submitted_at)}</span>
           )}
         </div>
       </header>
 
-      {summary && <p className="text-sm text-slate-600">{summary}</p>}
-
-      {aiNote && (
-        <div className="rounded border border-slate-200 bg-slate-50 p-3">
-          <div className="mb-1 text-xs text-slate-500">
-            AI feedback the learner saw
-          </div>
-          <p className="whitespace-pre-wrap text-sm">{aiNote}</p>
-        </div>
-      )}
-
       <section>
-        <h3 className="mb-2 text-sm font-semibold">Code</h3>
-        <pre className="max-h-96 overflow-auto rounded bg-[#1e1e1e] p-4 font-mono text-sm text-white/90">
-          {submission.answer}
-        </pre>
+        <h3 className="mb-2 text-lg font-bold">Code</h3>
+        <pre className="code-block max-h-[32rem]">{submission.answer}</pre>
       </section>
 
       {tests.length > 0 && (
         <section>
-          <h3 className="mb-2 text-sm font-semibold">Tests</h3>
-          <ul className="space-y-2">
+          <h3 className="mb-2 text-lg font-bold">
+            Tests{" "}
+            {summary && (
+              <span className="text-sm font-normal text-muted">{summary}</span>
+            )}
+          </h3>
+          <ul className="divide-y divide-line rounded-md border border-line">
             {tests.map((t, i) => (
-              <li key={t.test_id} className="rounded border border-slate-200">
+              <li key={t.test_id}>
                 <details open={!t.passed}>
-                  <summary className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm">
+                  <summary className="flex min-h-12 items-center gap-2 px-4 py-2">
                     <span
-                      className={t.passed ? "text-green-600" : "text-red-600"}
+                      className={`badge ${t.passed ? "badge-pass" : "badge-fail"}`}
                     >
-                      {t.passed ? "✓" : "✗"}
+                      {t.passed ? "Passed" : "Failed"}
                     </span>
                     <span>Test {t.number ?? i + 1}</span>
                     {t.is_hidden && (
-                      <span className="text-xs text-slate-500">
-                        (hidden from the learner)
+                      <span className="text-sm text-muted">
+                        hidden from the learner
                       </span>
                     )}
                   </summary>
-                  <div className="space-y-2 border-t border-slate-200 px-3 py-2 font-mono text-xs">
+                  <div className="grid grid-cols-1 gap-3 bg-paper px-4 py-3 font-mono text-sm sm:grid-cols-3">
                     <div>
-                      <div className="text-slate-500">Input</div>
+                      <div className="font-sans text-muted">Input</div>
                       <pre className="whitespace-pre-wrap">
                         {t.stdin || "(none)"}
                       </pre>
                     </div>
                     <div>
-                      <div className="text-slate-500">Expected</div>
+                      <div className="font-sans text-muted">Expected</div>
                       <pre className="whitespace-pre-wrap">
                         {t.expected_output}
                       </pre>
                     </div>
                     <div>
-                      <div className="text-slate-500">Got</div>
+                      <div className="font-sans text-muted">Got</div>
                       <pre className="whitespace-pre-wrap">
                         {t.actual_output || "(nothing)"}
                       </pre>
                     </div>
                     {t.stderr && (
-                      <pre className="whitespace-pre-wrap text-red-600">
+                      <pre className="whitespace-pre-wrap text-fail sm:col-span-3">
                         {t.stderr}
                       </pre>
                     )}
                     {t.timed_out && (
-                      <div className="text-amber-600">Time limit reached</div>
+                      <div className="font-sans text-warn">
+                        Time limit reached
+                      </div>
                     )}
                   </div>
                 </details>
@@ -184,20 +162,32 @@ export default function SubmissionDetail({
         </section>
       )}
 
+      {aiNote && (
+        <section>
+          <h3 className="mb-2 text-lg font-bold">
+            AI feedback the learner saw
+          </h3>
+          <p className="max-w-[75ch] whitespace-pre-wrap rounded-md bg-paper p-4 leading-relaxed">
+            {aiNote}
+          </p>
+        </section>
+      )}
+
       <section>
-        <h3 className="mb-2 text-sm font-semibold">Your review</h3>
+        <h3 className="mb-2 text-lg font-bold">Your review</h3>
         <textarea
           value={comment}
           onChange={(e) => setComment(e.target.value)}
           rows={4}
-          placeholder="A note for the learner (optional)"
-          className="w-full resize-y rounded-lg border px-3 py-2 text-sm outline-none focus:border-black"
+          aria-label="A note for the learner"
+          placeholder="What should they fix or try next? (optional)"
+          className="input resize-y"
         />
         <div className="mt-2 flex items-center gap-3">
           <button
             onClick={review}
             disabled={saving}
-            className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800 disabled:opacity-50"
+            className="btn btn-primary"
           >
             {saving
               ? "Saving..."
@@ -205,13 +195,17 @@ export default function SubmissionDetail({
                 ? "Update review"
                 : "Mark as reviewed"}
           </button>
-          {saved && <span className="text-sm text-green-600">Saved</span>}
-          {error && <span className="text-sm text-red-600">{error}</span>}
+          {saved && (
+            <span className="text-sm font-medium text-pass">Saved</span>
+          )}
+          {error && (
+            <span className="text-sm font-medium text-fail">{error}</span>
+          )}
         </div>
       </section>
 
       <section>
-        <h3 className="mb-2 text-sm font-semibold">
+        <h3 className="mb-2 text-lg font-bold">
           Talk to {submission.user_name ?? "the learner"}
         </h3>
         {submission.call ? (
@@ -220,7 +214,7 @@ export default function SubmissionDetail({
               <button
                 type="button"
                 onClick={() => setChatOpen((o) => !o)}
-                className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+                className="btn btn-secondary"
               >
                 {chatOpen ? "Close chat" : "Chat"}
               </button>
@@ -233,7 +227,7 @@ export default function SubmissionDetail({
             )}
           </>
         ) : (
-          <p className="text-sm text-slate-500">
+          <p className="text-sm font-sans text-muted">
             This learner is no longer in your group, so chat and calls are
             closed.
           </p>

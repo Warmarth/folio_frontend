@@ -21,7 +21,7 @@ function explain(err: unknown) {
 
 function Centered({ children }: { children: React.ReactNode }) {
   return (
-    <main className="flex min-h-screen items-center justify-center bg-[#f3efe3] p-8 text-center">
+    <main className="flex min-h-screen items-center justify-center p-8 text-center">
       {children}
     </main>
   );
@@ -55,7 +55,7 @@ function Call() {
   if (error) {
     return (
       <Centered>
-        <p className="text-red-700">{error}</p>
+        <p className="text-lg font-medium text-fail">{error}</p>
       </Centered>
     );
   }
@@ -64,17 +64,17 @@ function Call() {
     return (
       <Centered>
         <div>
-          <h1 className="text-2xl font-serif">Call ended</h1>
+          <h1 className="text-3xl font-bold tracking-tight">Call ended</h1>
           <div className="mt-4 flex justify-center gap-2">
             <button
               onClick={() => window.location.reload()}
-              className="rounded-lg bg-black px-4 py-2 text-sm font-medium text-white hover:bg-gray-800"
+              className="btn btn-primary"
             >
               Rejoin
             </button>
             <button
               onClick={() => window.close()}
-              className="rounded-lg border border-black/20 px-4 py-2 text-sm"
+              className="btn btn-secondary"
             >
               Close this tab
             </button>
@@ -87,7 +87,7 @@ function Call() {
   if (!call) {
     return (
       <Centered>
-        <p className="text-black/60">Joining the call...</p>
+        <p className="text-lg text-muted">Joining the call...</p>
       </Centered>
     );
   }

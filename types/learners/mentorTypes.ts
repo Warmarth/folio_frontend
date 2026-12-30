@@ -1,5 +1,5 @@
 export interface MentorProfile {
-  id?:string
+  id?: string;
   name?: string;
   user_id?: string;
   email?: string;
@@ -8,8 +8,8 @@ export interface MentorProfile {
   expertise?: string;
 }
 
-export interface MentorsResponse{
- data :MentorProfile[]
+export interface MentorsResponse {
+  data: MentorProfile[];
 }
 
 export type RelationshipStatus = "active" | "pending" | "declined" | "ended";

@@ -1,3 +1,5 @@
-export default function Settings(){
-    return <div>Settings</div>
+import SettingsPanel from "@/app/components/SettingsPanel";
+
+export default function Settings() {
+  return <SettingsPanel profileHref="/me" />;
 }

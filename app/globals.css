@@ -1,28 +1,122 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/* Folio's look. Change a colour here and every page follows. */
+@theme {
+  --font-sans: "Instrument Sans Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-mono: "JetBrains Mono Variable", Consolas, monospace;
+
+  --color-paper: #edf2f0; /* page background */
+  --color-surface: #ffffff; /* cards */
+  --color-line: #d3dcd8; /* borders */
+  --color-ink: #12211d; /* text */
+  --color-muted: #53635d; /* quieter text */
+
+  --color-brand: #0b6b5f; /* buttons and links */
+  --color-brand-dark: #084f46;
+  --color-brand-soft: #d9ede8;
+  --color-learner: #0d2b26; /* learner sidebar */
+  --color-mentor: #1f2650; /* mentor sidebar */
+  --color-marker: #ffd84d; /* the reviewer's highlighter */
+
+  --color-pass: #1a7340;
+  --color-pass-soft: #dff3e6;
+  --color-fail: #b3301f;
+  --color-fail-soft: #fbe7e3;
+  --color-warn: #7d5200;
+  --color-warn-soft: #fcefcc;
+
+  --color-code: #14201d; /* code blocks */
 }
 
-/***
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-} */
-
-/* @media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+@layer base {
+  html {
+    scroll-behavior: smooth;
   }
-} */
-/* 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  body {
+    background: var(--color-paper);
+    color: var(--color-ink);
+  }
+  /* Show code exactly as typed: no joined-up >= or != symbols. */
+  pre,
+  code,
+  .font-mono {
+    font-variant-ligatures: none;
+  }
+  button:not(:disabled),
+  select:not(:disabled),
+  summary {
+    cursor: pointer;
+  }
+  :focus-visible {
+    outline: 3px solid var(--color-brand);
+    outline-offset: 2px;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+    * {
+      animation: none !important;
+      transition: none !important;
+    }
+  }
 }
-*/
+
+@layer components {
+  .card {
+    @apply rounded-lg border border-line bg-surface;
+  }
+
+  .btn {
+    @apply inline-flex min-h-10 items-center justify-center gap-2 rounded-md border border-transparent px-4 py-2 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply bg-brand text-white hover:bg-brand-dark;
+  }
+  .btn-secondary {
+    @apply border-line bg-surface text-ink hover:border-muted;
+  }
+  .btn-quiet {
+    @apply text-muted hover:bg-ink/5 hover:text-ink;
+  }
+  .btn-danger {
+    @apply bg-fail text-white hover:bg-fail/85;
+  }
+
+  .link {
+    @apply font-semibold text-brand underline decoration-brand/40 underline-offset-4 hover:decoration-brand;
+  }
+
+  .label {
+    @apply mb-1.5 block text-sm font-semibold;
+  }
+  .hint {
+    @apply mt-1.5 text-sm text-muted;
+  }
+  .input {
+    @apply w-full rounded-md border border-line bg-surface px-3 py-2.5 text-base text-ink placeholder:text-muted/70 focus:border-brand focus:outline-2 focus:outline-offset-0 focus:outline-brand/25;
+  }
+
+  .badge {
+    @apply inline-flex shrink-0 items-center whitespace-nowrap rounded px-2 py-0.5 text-xs font-semibold;
+  }
+  .badge-plain {
+    @apply bg-ink/7 text-ink;
+  }
+  .badge-brand {
+    @apply bg-brand-soft text-brand-dark;
+  }
+  .badge-pass {
+    @apply bg-pass-soft text-pass;
+  }
+  .badge-fail {
+    @apply bg-fail-soft text-fail;
+  }
+  .badge-warn {
+    @apply bg-warn-soft text-warn;
+  }
+
+  .code-block {
+    @apply overflow-auto rounded-md bg-code p-4 font-mono text-sm leading-relaxed text-white/90;
+  }
+}

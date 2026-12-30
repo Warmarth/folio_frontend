@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import { mentorPerformance } from "@/lib/api/serverRequests";
 import MentorPerformanceView from "@/app/mentor/components/preformance";
+import { Loading, Notice, PageHeader } from "@/app/components/ui";
+import { plural } from "@/lib/format";
 import { MentorPerformanceData } from "@/types/mentors/performance";
 
 export default function MentorPerformancePage() {
@@ -26,11 +28,15 @@ export default function MentorPerformancePage() {
   }, []);
 
   return (
-    <div className="space-y-4">
-      <h2 className="text-2xl font-bold">Performance</h2>
-      {error && <p className="text-sm text-red-600">{error}</p>}
-      {!error && !data && <p className="text-sm text-slate-500">Loading...</p>}
+    <>
+      <PageHeader title="Performance">
+        {data
+          ? `${plural(data.graded, "graded submission")} across ${plural(data.exercises, "exercise")}.`
+          : undefined}
+      </PageHeader>
+      {error && <Notice kind="error">{error}</Notice>}
+      {!error && !data && <Loading />}
       {data && <MentorPerformanceView data={data} />}
-    </div>
+    </>
   );
 }
