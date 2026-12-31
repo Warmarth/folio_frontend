@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { codeReview } from "@/lib/api/serverRequests";
 import SubmissionChat from "@/app/components/SubmissionChat";
+import SubmittedWork from "@/app/components/SubmittedWork";
+import { isWebKind, WEB_LABEL } from "@/lib/webPreview";
 import CallButtons from "@/app/components/CallButtons";
 import { MySubmission, MySubmissionDetail } from "@/types/learners/codeReview";
 import SubmissionList, { Pager } from "./SubmissionList";
@@ -40,8 +42,11 @@ function Detail({ submissionId }: { submissionId: string }) {
 
   // The server sends "Passed 3 of 4 tests." and, when available, the AI's note after a blank line.
   const [summary, ...noteParts] = (submission.feedback ?? "").split("\n\n");
-  const aiNote = noteParts.join("\n\n").trim();
   const tests = submission.test_results ?? [];
+  // Without tests, all of it is the AI's.
+  const aiNote = (
+    tests.length > 0 ? noteParts.join("\n\n") : (submission.feedback ?? "")
+  ).trim();
 
   return (
     <div className="card space-y-8 p-5 sm:p-7">
@@ -50,11 +55,21 @@ function Detail({ submissionId }: { submissionId: string }) {
           {submission.exercise_name}
         </h2>
         <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
-          <span className="badge badge-plain">{cap(submission.language)}</span>
+          <span className="badge badge-plain">
+            {isWebKind(submission.test_mode)
+              ? WEB_LABEL[submission.test_mode]
+              : cap(submission.language)}
+          </span>
           <span
             className={`badge ${submission.is_completed ? "badge-pass" : "badge-fail"}`}
           >
-            {submission.is_completed ? "Tests passed" : "Tests failing"}
+            {tests.length === 0
+              ? submission.is_completed
+                ? "Passed"
+                : "Not passed"
+              : submission.is_completed
+                ? "Tests passed"
+                : "Tests failing"}
           </span>
           {submission.reviewed_at && (
             <span className="badge badge-brand">Reviewed by your mentor</span>
@@ -90,7 +105,7 @@ function Detail({ submissionId }: { submissionId: string }) {
 
       <section>
         <h3 className="mb-2 text-lg font-bold">Your code</h3>
-        <pre className="code-block max-h-96">{submission.answer}</pre>
+        <SubmittedWork mode={submission.test_mode} answer={submission.answer} />
       </section>
 
       {tests.length > 0 && (

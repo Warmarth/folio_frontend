@@ -161,7 +161,7 @@ export function LevelBadge({ level }: { level: string }) {
   );
 }
 
-/** Shows "3/4 tests" in green once everything passes. */
+/** Shows "3/4 tests", or "Passed" when the exercise has no tests. Green once it passes. */
 export function TestsBadge({
   passed,
   total,
@@ -171,10 +171,9 @@ export function TestsBadge({
   total: number;
   done: boolean;
 }) {
-  if (total === 0) return null;
   return (
     <span className={`badge ${done ? "badge-pass" : "badge-fail"}`}>
-      {passed}/{total} tests
+      {total > 0 ? `${passed}/${total} tests` : done ? "Passed" : "Not passed"}
     </span>
   );
 }

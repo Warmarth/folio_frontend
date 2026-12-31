@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { mentorSubmittedExercise } from "@/lib/api/serverRequests";
 import SubmissionChat from "@/app/components/SubmissionChat";
+import SubmittedWork from "@/app/components/SubmittedWork";
 import CallButtons from "@/app/components/CallButtons";
 import { SubmissionDetailData } from "@/types/mentors/menteeSubmission";
 import { Loading, Notice } from "@/app/components/ui";
@@ -71,8 +72,11 @@ export default function SubmissionDetail({
 
   // The server sends "Passed 3 of 4 tests." and, when available, the AI's note after a blank line.
   const [summary, ...noteParts] = (submission.feedback ?? "").split("\n\n");
-  const aiNote = noteParts.join("\n\n").trim();
   const tests = submission.test_results ?? [];
+  // Without tests, all of it is the AI's.
+  const aiNote = (
+    tests.length > 0 ? noteParts.join("\n\n") : (submission.feedback ?? "")
+  ).trim();
   const labels = testLabels(submission.test_mode);
 
   return (
@@ -86,7 +90,13 @@ export default function SubmissionDetail({
           <span
             className={`badge ${submission.is_completed ? "badge-pass" : "badge-fail"}`}
           >
-            {submission.is_completed ? "Tests passed" : "Tests failing"}
+            {tests.length === 0
+              ? submission.is_completed
+                ? "Passed"
+                : "Not passed"
+              : submission.is_completed
+                ? "Tests passed"
+                : "Tests failing"}
           </span>
           {submission.reviewed_at && (
             <span className="badge badge-brand">Reviewed</span>
@@ -98,8 +108,8 @@ export default function SubmissionDetail({
       </header>
 
       <section>
-        <h3 className="mb-2 text-lg font-bold">Code</h3>
-        <pre className="code-block max-h-[32rem]">{submission.answer}</pre>
+        <h3 className="mb-2 text-lg font-bold">Their work</h3>
+        <SubmittedWork mode={submission.test_mode} answer={submission.answer} />
       </section>
 
       {tests.length > 0 && (

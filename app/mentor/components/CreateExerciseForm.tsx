@@ -1,9 +1,16 @@
 "use client";
 
 import { FormEvent, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
-import { Notice, PageHeader } from "@/app/components/ui";
+import { Loading, Notice, PageHeader } from "@/app/components/ui";
+import { STARTERS, type WebFiles, type WebKind } from "@/lib/webPreview";
 import { TestMode } from "@/types/learners/exerciseType";
+
+const WebEditor = dynamic(() => import("@/app/components/WebEditor"), {
+  ssr: false,
+  loading: () => <Loading />,
+});
 
 type TestCaseInput = {
   stdin: string;
@@ -29,6 +36,17 @@ const MODES: { value: TestMode; label: string; detail: string }[] = [
     value: "program",
     label: "Test the whole program",
     detail: "Folio types in the input and checks what the program prints.",
+  },
+];
+
+// What learners of a "frontend" exercise hand in.
+const WEB_ANSWERS: { value: WebKind | ""; label: string; detail: string }[] = [
+  { value: "page", label: "A web page", detail: "HTML, CSS and JavaScript" },
+  { value: "react", label: "A React app", detail: "Components in JSX" },
+  {
+    value: "",
+    label: "A written answer",
+    detail: "Text only, nothing to build",
   },
 ];
 
@@ -112,6 +130,10 @@ export default function CreateExerciseForm() {
   const [testMode, setTestMode] = useState<TestMode>("function");
   const [testCases, setTestCases] = useState<TestCaseInput[]>([]);
   const [solution, setSolution] = useState("");
+
+  // Web exercises (category "frontend")
+  const [webAnswer, setWebAnswer] = useState<WebKind | "">("page");
+  const [webFiles, setWebFiles] = useState<Record<WebKind, WebFiles>>(STARTERS);
   const [trying, setTrying] = useState(false);
   const [tried, setTried] = useState<TriedTest[] | null>(null);
   const [tryError, setTryError] = useState("");
@@ -122,6 +144,7 @@ export default function CreateExerciseForm() {
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
   const isCodeExercise = category === "programming";
+  const webKind = category === "frontend" && webAnswer ? webAnswer : null;
   const callsFunction = testMode === "function";
   const example = EXAMPLES[language];
   // Rows left completely empty are ignored.
@@ -251,6 +274,10 @@ export default function CreateExerciseForm() {
             test_mode: testMode,
             test_cases: cleanTests,
           }),
+          ...(webKind && {
+            test_mode: webKind,
+            starter_code: JSON.stringify(webFiles[webKind]),
+          }),
         }),
       });
 
@@ -275,7 +302,7 @@ export default function CreateExerciseForm() {
   }
 
   return (
-    <div className="max-w-3xl">
+    <div className={webKind ? "max-w-6xl" : "max-w-3xl"}>
       <PageHeader title="New exercise">
         Learners in your group can start it as soon as you save.
       </PageHeader>
@@ -633,6 +660,62 @@ export default function CreateExerciseForm() {
                     </Notice>
                   ))}
                 </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* What learners build (frontend exercises only) */}
+        {category === "frontend" && (
+          <div className="space-y-6 rounded-md bg-paper p-5">
+            <fieldset>
+              <legend className="label">What will learners hand in?</legend>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {WEB_ANSWERS.map(({ value, label, detail }) => (
+                  <label
+                    key={value}
+                    className="cursor-pointer rounded-md border border-line bg-surface p-4 has-checked:border-brand has-checked:bg-brand-soft has-focus-visible:outline-3 has-focus-visible:outline-brand"
+                  >
+                    <span className="flex items-center gap-2 font-semibold">
+                      <input
+                        type="radio"
+                        name="web-answer"
+                        value={value}
+                        checked={webAnswer === value}
+                        onChange={() => setWebAnswer(value)}
+                        className="accent-brand"
+                      />
+                      {label}
+                    </span>
+                    <span className="mt-1 block text-sm text-muted">
+                      {detail}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+
+            {webKind && (
+              <div>
+                <h2 className="text-lg font-bold">Starter files</h2>
+                <p className="mb-3 mt-1 text-sm text-muted">
+                  Learners begin with exactly these. Press Run to see the page
+                  as they will.
+                </p>
+                <WebEditor
+                  key={webKind}
+                  kind={webKind}
+                  files={webFiles[webKind]}
+                  onChange={(files) =>
+                    setWebFiles((all) => ({ ...all, [webKind]: files }))
+                  }
+                  layout="short"
+                />
+                <p className="hint">
+                  There are no tests to write. The AI checks the learner&apos;s
+                  files against your instructions, then you open their page and
+                  review it.
+                </p>
               </div>
             )}
           </div>

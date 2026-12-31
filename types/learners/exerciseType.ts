@@ -8,8 +8,12 @@ export interface ExampleTest {
 
 export type ExerciseLanguage = "go" | "python" | "javascript" | "typescript";
 
-/** "program": tests type input and read what is printed. "function": tests call the learner's function. */
-export type TestMode = "program" | "function";
+/**
+ * How an exercise is checked.
+ * "program": tests type input and read what is printed. "function": tests call the learner's function.
+ * "page" and "react": a web page or a React app, checked by the AI.
+ */
+export type TestMode = "program" | "function" | "page" | "react";
 
 export interface ExerciseContent {
   id?: string;
