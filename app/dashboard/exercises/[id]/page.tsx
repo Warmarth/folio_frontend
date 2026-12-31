@@ -1,17 +1,24 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import dynamic from "next/dynamic";
 import { useParams } from "next/navigation";
 import SubmitExercise from "@/app/components/submitExercise";
 import PlaygroundEditor from "../../../components/playgroundeditor";
 import { BackLink, Empty, LevelBadge, Loading } from "@/app/components/ui";
 import { cap } from "@/lib/format";
 import { testLabels } from "@/lib/testLabels";
+import { isWebKind, WEB_LABEL } from "@/lib/webPreview";
 import { ExerciseContent } from "@/types/learners/exerciseType";
 import {
   exercise as exercises,
   submitExerciseFunction,
 } from "@/lib/api/serverRequests";
+
+const WebExercise = dynamic(() => import("@/app/components/WebExercise"), {
+  ssr: false,
+  loading: () => <Loading />,
+});
 
 export default function ExerciseDetailsPage() {
   const params = useParams();
@@ -67,7 +74,9 @@ export default function ExerciseDetailsPage() {
   const testCount = exercise.test_count ?? 0;
   const hiddenCount = Math.max(testCount - visibleExamples.length, 0);
   const labels = testLabels(exercise.test_mode);
-  const isCodeExercise = exercise.category === "programming" || testCount > 0;
+  const webKind = isWebKind(exercise.test_mode) ? exercise.test_mode : null;
+  const isCodeExercise =
+    !webKind && (exercise.category === "programming" || testCount > 0);
 
   const task = (
     <section className="space-y-6">
@@ -79,6 +88,9 @@ export default function ExerciseDetailsPage() {
           {exercise.level && <LevelBadge level={exercise.level} />}
           {isCodeExercise && exercise.language && (
             <span className="badge badge-plain">{cap(exercise.language)}</span>
+          )}
+          {webKind && (
+            <span className="badge badge-plain">{WEB_LABEL[webKind]}</span>
           )}
           {exercise.xp_points !== undefined && (
             <span className="badge badge-plain">{exercise.xp_points} XP</span>
@@ -146,11 +158,22 @@ export default function ExerciseDetailsPage() {
     </section>
   );
 
-  // Written answers get a text box; code exercises get the editor.
+  // Web exercises get files and a live page, code exercises the code editor, the rest a text box.
   return (
     <>
       {back}
-      {isCodeExercise ? (
+      {webKind ? (
+        <div className="space-y-8">
+          {task}
+          <WebExercise
+            exerciseId={id}
+            kind={webKind}
+            starterCode={exercise.starter_code}
+            solved={solved}
+            onSolved={() => setSolved(true)}
+          />
+        </div>
+      ) : isCodeExercise ? (
         <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,3fr)]">
           {task}
           <PlaygroundEditor

@@ -179,22 +179,30 @@ const inside = (tag: "script" | "style", text: string) =>
 
 function buildPage(files: WebFiles) {
   const problems: string[] = [];
-  const page = new DOMParser().parseFromString(files["index.html"], "text/html");
+  const page = new DOMParser().parseFromString(
+    files["index.html"],
+    "text/html",
+  );
   const find = (address: string) => {
     const name = address.replace(/^\.?\//, "");
-    if (/^(https?:)?\/\//.test(address) || address.startsWith("data:")) return null;
+    if (/^(https?:)?\/\//.test(address) || address.startsWith("data:"))
+      return null;
     if (Object.hasOwn(files, name)) return files[name];
-    problems.push(`index.html asks for "${address}", but there is no file with that name.`);
+    problems.push(
+      `index.html asks for "${address}", but there is no file with that name.`,
+    );
     return null;
   };
 
-  page.querySelectorAll<HTMLLinkElement>("link[rel=stylesheet][href]").forEach((link) => {
-    const css = find(link.getAttribute("href")!);
-    if (css === null) return;
-    const style = page.createElement("style");
-    style.textContent = inside("style", css);
-    link.replaceWith(style);
-  });
+  page
+    .querySelectorAll<HTMLLinkElement>("link[rel=stylesheet][href]")
+    .forEach((link) => {
+      const css = find(link.getAttribute("href")!);
+      if (css === null) return;
+      const style = page.createElement("style");
+      style.textContent = inside("style", css);
+      link.replaceWith(style);
+    });
   page.querySelectorAll<HTMLScriptElement>("script[src]").forEach((script) => {
     const code = find(script.getAttribute("src")!);
     if (code === null) return;
@@ -207,7 +215,10 @@ function buildPage(files: WebFiles) {
   const reporter = page.createElement("script");
   reporter.textContent = REPORTER;
   page.head.prepend(reporter);
-  return { html: `<!doctype html>\n${page.documentElement.outerHTML}`, problems };
+  return {
+    html: `<!doctype html>\n${page.documentElement.outerHTML}`,
+    problems,
+  };
 }
 
 async function buildReact(files: WebFiles) {
@@ -221,7 +232,11 @@ async function buildReact(files: WebFiles) {
     }
     try {
       ready[name] = transform(code, {
-        transforms: ["jsx", "imports", ...(/\.tsx?$/.test(name) ? (["typescript"] as const) : [])],
+        transforms: [
+          "jsx",
+          "imports",
+          ...(/\.tsx?$/.test(name) ? (["typescript"] as const) : []),
+        ],
         jsxRuntime: "automatic",
         production: true,
         filePath: name,
@@ -229,18 +244,26 @@ async function buildReact(files: WebFiles) {
     } catch (error) {
       return {
         html: null,
-        problems: [error instanceof Error ? error.message.replace("Error transforming ", "") : String(error)],
+        problems: [
+          error instanceof Error
+            ? error.message.replace("Error transforming ", "")
+            : String(error),
+        ],
       };
     }
-    for (const [, wanted] of ready[name].matchAll(/require\(['"]([^'"]+)['"]\)/g)) {
+    for (const [, wanted] of ready[name].matchAll(
+      /require\(['"]([^'"]+)['"]\)/g,
+    )) {
       if (!wanted.startsWith(".")) packages.add(wanted);
     }
   }
 
   // Other packages come from the same place, and share the one copy of React.
   const imports = { ...PACKAGES };
-  for (const name of packages) imports[name] ??= `${CDN}/${name}?external=react,react-dom`;
-  const json = (value: unknown) => JSON.stringify(value).replace(/</g, "\\u003c");
+  for (const name of packages)
+    imports[name] ??= `${CDN}/${name}?external=react,react-dom`;
+  const json = (value: unknown) =>
+    JSON.stringify(value).replace(/</g, "\\u003c");
 
   return {
     html: `<!doctype html>
@@ -262,6 +285,33 @@ async function buildReact(files: WebFiles) {
 }
 
 /** html is null when the code has a mistake that stops it from running at all. */
-export async function buildPreview(kind: WebKind, files: WebFiles): Promise<{ html: string | null; problems: string[] }> {
+export async function buildPreview(
+  kind: WebKind,
+  files: WebFiles,
+): Promise<{ html: string | null; problems: string[] }> {
   return kind === "react" ? buildReact(files) : buildPage(files);
+}
+
+export const WEB_LABEL: Record<WebKind, string> = {
+  page: "HTML, CSS, JavaScript",
+  react: "React",
+};
+
+export const isWebKind = (mode?: string): mode is WebKind =>
+  mode === "page" || mode === "react";
+
+/** Files travel to and from the server as JSON text. Returns null if the text is something else. */
+export function parseFiles(
+  kind: WebKind,
+  text?: string | null,
+): WebFiles | null {
+  try {
+    const files = JSON.parse(text ?? "");
+    const good =
+      typeof files?.[ENTRY[kind]] === "string" &&
+      Object.values(files).every((c) => typeof c === "string");
+    return good ? files : null;
+  } catch {
+    return null;
+  }
 }

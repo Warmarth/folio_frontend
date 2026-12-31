@@ -14,7 +14,7 @@ import {
 const filters: { id: SubmissionFilter; label: string }[] = [
   { id: "all", label: "All" },
   { id: "pending", label: "To review" },
-  { id: "fail", label: "Tests failing" },
+  { id: "fail", label: "Not passed" },
   { id: "done", label: "Done" },
 ];
 

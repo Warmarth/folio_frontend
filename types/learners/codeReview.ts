@@ -1,3 +1,5 @@
+import { TestMode } from "./exerciseType";
+
 export interface CallOption {
   provider: "jitsi" | "livekit"; // jitsi opens an outside page; livekit opens /call/<id> inside Folio
   label: string;
@@ -79,6 +81,7 @@ export interface MySubmissionDetail {
   id: string;
   exercise_id: string;
   exercise_name: string;
+  test_mode?: TestMode;
   answer: string;
   status: string;
   score: number | null;
