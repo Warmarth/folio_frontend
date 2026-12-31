@@ -3,6 +3,7 @@
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Notice, PageHeader } from "@/app/components/ui";
+import { TestMode } from "@/types/learners/exerciseType";
 
 type TestCaseInput = {
   stdin: string;
@@ -16,6 +17,48 @@ const LANGUAGES = [
   { value: "javascript", label: "JavaScript" },
   { value: "typescript", label: "TypeScript" },
 ];
+
+const MODES: { value: TestMode; label: string; detail: string }[] = [
+  {
+    value: "function",
+    label: "Test a function",
+    detail:
+      "Folio calls it and checks what it returns. No input to read, nothing to print.",
+  },
+  {
+    value: "program",
+    label: "Test the whole program",
+    detail: "Folio types in the input and checks what the program prints.",
+  },
+];
+
+// An example of a function test in each language: what a mentor and a learner would type.
+const EXAMPLES: Record<string, { call: string; starter: string }> = {
+  go: {
+    call: "AddAll([]int{1, 2, 3})",
+    starter: "package main\n\nfunc AddAll(numbers []int) int {\n\treturn 0\n}",
+  },
+  python: {
+    call: "add_all([1, 2, 3])",
+    starter: "def add_all(numbers):\n    pass",
+  },
+  javascript: {
+    call: "addAll([1, 2, 3])",
+    starter: "function addAll(numbers) {\n\n}",
+  },
+  typescript: {
+    call: "addAll([1, 2, 3])",
+    starter: "function addAll(numbers: number[]): number {\n  return 0;\n}",
+  },
+};
+
+type TriedTest = {
+  passed: boolean;
+  actual_output?: string;
+  printed?: string;
+  stderr?: string;
+  timed_out?: boolean;
+};
 
 const MAX_TEST_CASES = 10; // same limit as the backend
 
@@ -66,7 +109,12 @@ export default function CreateExerciseForm() {
   // Code exercises (category "programming")
   const [language, setLanguage] = useState("go");
   const [starterCode, setStarterCode] = useState("");
+  const [testMode, setTestMode] = useState<TestMode>("function");
   const [testCases, setTestCases] = useState<TestCaseInput[]>([]);
+  const [solution, setSolution] = useState("");
+  const [trying, setTrying] = useState(false);
+  const [tried, setTried] = useState<TriedTest[] | null>(null);
+  const [tryError, setTryError] = useState("");
 
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -74,8 +122,44 @@ export default function CreateExerciseForm() {
 
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
   const isCodeExercise = category === "programming";
+  const callsFunction = testMode === "function";
+  const example = EXAMPLES[language];
+  // Rows left completely empty are ignored.
+  const filledTests = testCases.filter(
+    (t) => t.stdin.trim() || t.expected_output.trim(),
+  );
+
+  // Runs the tests on the mentor's own solution. Nothing is saved.
+  async function tryTests() {
+    setTrying(true);
+    setTryError("");
+    setTried(null);
+    try {
+      const response = await fetch(`${API_URL}/api/exercises/try_tests`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("access_token")}`,
+        },
+        body: JSON.stringify({
+          language,
+          test_mode: testMode,
+          test_cases: filledTests,
+          code: solution,
+        }),
+      });
+      const data = await response.json();
+      if (response.ok) setTried(data.data.results);
+      else setTryError(data.message || "Could not try the tests.");
+    } catch {
+      setTryError("Could not connect to the server.");
+    } finally {
+      setTrying(false);
+    }
+  }
 
   function addTestCase() {
+    setTried(null);
     // The first test is a visible example; later ones default to hidden.
     setTestCases((prev) =>
       prev.length >= MAX_TEST_CASES
@@ -88,12 +172,14 @@ export default function CreateExerciseForm() {
   }
 
   function updateTestCase(index: number, patch: Partial<TestCaseInput>) {
+    setTried(null);
     setTestCases((prev) =>
       prev.map((t, i) => (i === index ? { ...t, ...patch } : t)),
     );
   }
 
   function removeTestCase(index: number) {
+    setTried(null);
     setTestCases((prev) => prev.filter((_, i) => i !== index));
   }
 
@@ -112,12 +198,18 @@ export default function CreateExerciseForm() {
       return;
     }
 
-    // Ignore rows left completely empty; every other row needs an expected output.
-    const cleanTests = isCodeExercise
-      ? testCases.filter((t) => t.stdin.trim() || t.expected_output.trim())
-      : [];
+    const cleanTests = isCodeExercise ? filledTests : [];
     if (cleanTests.some((t) => !t.expected_output.trim())) {
-      setError("Every test case needs an expected output.");
+      setError(
+        callsFunction
+          ? "Every test needs the value it should return."
+          : "Every test case needs an expected output.",
+      );
+      setLoading(false);
+      return;
+    }
+    if (callsFunction && cleanTests.some((t) => !t.stdin.trim())) {
+      setError("Every test needs a call to the function.");
       setLoading(false);
       return;
     }
@@ -125,9 +217,10 @@ export default function CreateExerciseForm() {
     const suspicious =
       isCodeExercise &&
       (looksPasted(starterCode) ||
-        cleanTests.some(
-          (t) => looksPasted(t.stdin) || looksPasted(t.expected_output),
-        ));
+        (!callsFunction &&
+          cleanTests.some(
+            (t) => looksPasted(t.stdin) || looksPasted(t.expected_output),
+          )));
     if (
       suspicious &&
       !window.confirm(
@@ -155,6 +248,7 @@ export default function CreateExerciseForm() {
           ...(isCodeExercise && {
             language,
             starter_code: starterCode,
+            test_mode: testMode,
             test_cases: cleanTests,
           }),
         }),
@@ -290,8 +384,8 @@ export default function CreateExerciseForm() {
             <div>
               <h2 className="text-lg font-bold">Code and tests</h2>
               <p className="mt-1 text-sm text-muted">
-                Learners write and run code in the editor. Tests check their
-                output when they submit.
+                Learners write and run code in the editor. Tests check it when
+                they submit.
               </p>
             </div>
 
@@ -304,7 +398,10 @@ export default function CreateExerciseForm() {
                 <select
                   id="field-6"
                   value={language}
-                  onChange={(e) => setLanguage(e.target.value)}
+                  onChange={(e) => {
+                    setLanguage(e.target.value);
+                    setTried(null);
+                  }}
                   className="input"
                 >
                   {LANGUAGES.map((l) => (
@@ -326,13 +423,47 @@ export default function CreateExerciseForm() {
                 id="field-7"
                 value={starterCode}
                 onChange={(e) => setStarterCode(e.target.value)}
-                placeholder="What the editor starts with, e.g. the package line and function signature"
+                placeholder={
+                  callsFunction
+                    ? example.starter
+                    : "What the editor starts with, e.g. the package line and function signature"
+                }
                 rows={8}
                 spellCheck={false}
                 className="input resize-y font-mono text-sm"
               />
               <PastedWarning text={starterCode} onFix={setStarterCode} />
             </div>
+
+            <fieldset>
+              <legend className="label">How should Folio test it?</legend>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {MODES.map(({ value, label, detail }) => (
+                  <label
+                    key={value}
+                    className="cursor-pointer rounded-md border border-line bg-surface p-4 has-checked:border-brand has-checked:bg-brand-soft has-focus-visible:outline-3 has-focus-visible:outline-brand"
+                  >
+                    <span className="flex items-center gap-2 font-semibold">
+                      <input
+                        type="radio"
+                        name="test-mode"
+                        value={value}
+                        checked={testMode === value}
+                        onChange={() => {
+                          setTestMode(value);
+                          setTried(null);
+                        }}
+                        className="accent-brand"
+                      />
+                      {label}
+                    </span>
+                    <span className="mt-1 block text-sm text-muted">
+                      {detail}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
 
             {/* Test cases */}
             <div>
@@ -379,7 +510,9 @@ export default function CreateExerciseForm() {
                     <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
                       <div>
                         <label htmlFor={`field-8-${index}`} className="label">
-                          Input, without quotes
+                          {callsFunction
+                            ? "Call the function"
+                            : "Input, without quotes"}
                         </label>
                         <textarea
                           id={`field-8-${index}`}
@@ -387,19 +520,24 @@ export default function CreateExerciseForm() {
                           onChange={(e) =>
                             updateTestCase(index, { stdin: e.target.value })
                           }
-                          rows={3}
+                          rows={callsFunction ? 2 : 3}
+                          placeholder={callsFunction ? example.call : undefined}
                           spellCheck={false}
                           className="input resize-y font-mono text-sm"
                         />
-                        <PastedWarning
-                          text={test.stdin}
-                          onFix={(v) => updateTestCase(index, { stdin: v })}
-                        />
+                        {!callsFunction && (
+                          <PastedWarning
+                            text={test.stdin}
+                            onFix={(v) => updateTestCase(index, { stdin: v })}
+                          />
+                        )}
                       </div>
 
                       <div>
                         <label htmlFor={`field-9-${index}`} className="label">
-                          Expected output, without quotes
+                          {callsFunction
+                            ? "It should return"
+                            : "Expected output, without quotes"}
                         </label>
                         <textarea
                           id={`field-9-${index}`}
@@ -409,16 +547,19 @@ export default function CreateExerciseForm() {
                               expected_output: e.target.value,
                             })
                           }
-                          rows={3}
+                          rows={callsFunction ? 2 : 3}
+                          placeholder={callsFunction ? "6" : undefined}
                           spellCheck={false}
                           className="input resize-y font-mono text-sm"
                         />
-                        <PastedWarning
-                          text={test.expected_output}
-                          onFix={(v) =>
-                            updateTestCase(index, { expected_output: v })
-                          }
-                        />
+                        {!callsFunction && (
+                          <PastedWarning
+                            text={test.expected_output}
+                            onFix={(v) =>
+                              updateTestCase(index, { expected_output: v })
+                            }
+                          />
+                        )}
                       </div>
                     </div>
 
@@ -440,11 +581,60 @@ export default function CreateExerciseForm() {
               {testCases.length > 0 && (
                 <p className="hint">
                   Visible tests are shown to learners as examples. Hidden tests
-                  only show pass or fail. Trailing spaces and the final newline
-                  are ignored when comparing output.
+                  only show pass or fail.{" "}
+                  {callsFunction
+                    ? "Write lists as [1, 2, 3], and yes or no as true or false."
+                    : "Trailing spaces and the final newline are ignored when comparing output."}
                 </p>
               )}
             </div>
+
+            {filledTests.length > 0 && (
+              <div>
+                <label htmlFor="solution" className="label">
+                  Try the tests on your own solution{" "}
+                  <span className="font-normal text-muted">
+                    (optional, never saved or shown)
+                  </span>
+                </label>
+                <textarea
+                  id="solution"
+                  value={solution}
+                  onChange={(e) => {
+                    setSolution(e.target.value);
+                    setTried(null);
+                  }}
+                  rows={8}
+                  spellCheck={false}
+                  className="input resize-y font-mono text-sm"
+                />
+                <button
+                  type="button"
+                  onClick={tryTests}
+                  disabled={trying || !solution.trim()}
+                  className="btn btn-secondary mt-2"
+                >
+                  {trying ? "Trying..." : "Try the tests"}
+                </button>
+                <div aria-live="polite" className="mt-3 space-y-2">
+                  {tryError && <Notice kind="error">{tryError}</Notice>}
+                  {tried?.map((t, i) => (
+                    <Notice key={i} kind={t.passed ? "success" : "error"}>
+                      Test {i + 1}{" "}
+                      {t.passed
+                        ? "passes"
+                        : `fails. ${callsFunction ? "It returned" : "It printed"}: ${t.actual_output || "nothing"}`}
+                      {!t.passed && t.timed_out && " (time limit reached)"}
+                      {!t.passed && t.stderr && (
+                        <pre className="mt-2 max-h-40 overflow-auto whitespace-pre-wrap font-mono text-xs">
+                          {t.stderr}
+                        </pre>
+                      )}
+                    </Notice>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
         )}
 

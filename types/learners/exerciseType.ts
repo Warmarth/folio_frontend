@@ -8,6 +8,9 @@ export interface ExampleTest {
 
 export type ExerciseLanguage = "go" | "python" | "javascript" | "typescript";
 
+/** "program": tests type input and read what is printed. "function": tests call the learner's function. */
+export type TestMode = "program" | "function";
+
 export interface ExerciseContent {
   id?: string;
   title: string;
@@ -21,6 +24,7 @@ export interface ExerciseContent {
   instructions?: string;
   language?: ExerciseLanguage;
   starter_code?: string;
+  test_mode?: TestMode;
   examples?: ExampleTest[];
   test_count?: number;
 }

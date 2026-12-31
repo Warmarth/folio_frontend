@@ -1,4 +1,5 @@
 import { CallLinks } from "@/types/learners/codeReview";
+import { TestMode } from "@/types/learners/exerciseType";
 
 export type SubmissionFilter = "all" | "pending" | "fail" | "done";
 
@@ -41,6 +42,7 @@ export interface SubmissionTestResult {
   stdin: string | null;
   expected_output: string | null;
   actual_output?: string;
+  printed?: string; // what a function printed while it ran
   stderr?: string;
   exit_code?: number | null;
   timed_out?: boolean;
@@ -53,6 +55,7 @@ export interface SubmissionDetailData {
   user_name: string | null;
   exercise_id: string;
   exercise_name: string;
+  test_mode?: TestMode;
   answer: string;
   status: string;
   score: number | null;
