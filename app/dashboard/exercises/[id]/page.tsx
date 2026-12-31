@@ -6,6 +6,7 @@ import SubmitExercise from "@/app/components/submitExercise";
 import PlaygroundEditor from "../../../components/playgroundeditor";
 import { BackLink, Empty, LevelBadge, Loading } from "@/app/components/ui";
 import { cap } from "@/lib/format";
+import { testLabels } from "@/lib/testLabels";
 import { ExerciseContent } from "@/types/learners/exerciseType";
 import {
   exercise as exercises,
@@ -65,6 +66,7 @@ export default function ExerciseDetailsPage() {
   const visibleExamples = examples.filter((e) => !e.is_hidden);
   const testCount = exercise.test_count ?? 0;
   const hiddenCount = Math.max(testCount - visibleExamples.length, 0);
+  const labels = testLabels(exercise.test_mode);
   const isCodeExercise = exercise.category === "programming" || testCount > 0;
 
   const task = (
@@ -108,7 +110,7 @@ export default function ExerciseDetailsPage() {
                 <dl className="mt-2 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {example.stdin ? (
                     <div className="min-w-0">
-                      <dt className="text-sm text-muted">Input</dt>
+                      <dt className="text-sm text-muted">{labels.input}</dt>
                       <dd>
                         <pre className="mt-1 overflow-x-auto rounded bg-paper p-2 font-mono text-sm">
                           {example.stdin}
@@ -117,7 +119,7 @@ export default function ExerciseDetailsPage() {
                     </div>
                   ) : null}
                   <div className="min-w-0">
-                    <dt className="text-sm text-muted">Expected output</dt>
+                    <dt className="text-sm text-muted">{labels.expected}</dt>
                     <dd>
                       <pre className="mt-1 overflow-x-auto rounded bg-paper p-2 font-mono text-sm">
                         {example.expected_output}
@@ -135,8 +137,10 @@ export default function ExerciseDetailsPage() {
         <p className="text-sm text-muted">
           Submitting checks your code against {testCount} test
           {testCount === 1 ? "" : "s"}
-          {hiddenCount > 0 ? `, ${hiddenCount} of them hidden` : ""}. Use Run to
-          try your code first.
+          {hiddenCount > 0 ? `, ${hiddenCount} of them hidden` : ""}.{" "}
+          {exercise.test_mode === "function"
+            ? "Write only the function: Folio calls it and checks what it returns, so there is no input to read and nothing to print."
+            : "Use Run to try your code first."}
         </p>
       )}
     </section>
@@ -154,6 +158,7 @@ export default function ExerciseDetailsPage() {
             starterCode={exercise.starter_code}
             exerciseId={id}
             examples={examples}
+            testMode={exercise.test_mode}
             solved={solved}
             onSolved={() => setSolved(true)}
             className="h-[85vh] lg:sticky lg:top-6"

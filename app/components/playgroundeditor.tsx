@@ -2,6 +2,8 @@
 /* eslint-disable @typescript-eslint/no-explicit-any */
 import { useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
+import { TestMode } from "@/types/learners/exerciseType";
+import { testLabels } from "@/lib/testLabels";
 
 const WS_URL = process.env.NEXT_PUBLIC_PLAYGROUND_WS_URL ?? "";
 // The localStorage key your login page saves the access token under.
@@ -34,6 +36,7 @@ type TestResult = {
   stderr?: string;
   exit_code?: number | null;
   timed_out?: boolean;
+  printed?: string;
 };
 
 type Submission = {
@@ -49,6 +52,7 @@ type Props = {
   starterCode?: string;
   exerciseId?: string; // turns on Submit, saved drafts and the Results tab
   examples?: ExampleTest[];
+  testMode?: TestMode; // "function": Run tries the visible tests
   solved?: boolean;
   onSolved?: () => void;
   className?: string; // height of the whole editor
@@ -82,11 +86,70 @@ const DOT: Record<Status, string> = {
   disconnected: "bg-red-500",
 };
 
+/** Every test with a tick or a cross, and the details of the ones that failed. */
+function TestList({
+  results,
+  examples,
+  labels,
+  name,
+}: {
+  results: TestResult[];
+  examples: ExampleTest[];
+  labels: ReturnType<typeof testLabels>;
+  name: string;
+}) {
+  return (
+    <ul className="space-y-2">
+      {results.map((r, i) => {
+        const example = examples.find((e) => e.id === r.test_id);
+        const rows = [
+          [labels.input, example?.stdin],
+          [labels.expected, example?.expected_output],
+          [labels.actual, r.actual_output || "(nothing)"],
+          ["Printed", r.printed],
+        ];
+        return (
+          <li key={r.test_id}>
+            <div className={r.passed ? "text-green-400" : "text-red-400"}>
+              {r.passed ? "✓" : "✗"} {name} {i + 1}
+              {r.is_hidden && <span className="text-white/60"> (hidden)</span>}
+            </div>
+            {!r.passed && !r.is_hidden && (
+              <div className="ml-4 mt-1 space-y-1 text-xs text-white/70">
+                {rows.map(
+                  ([label, text]) =>
+                    text && (
+                      <div key={label}>
+                        {label}:{" "}
+                        <span className="whitespace-pre-wrap text-white/90">
+                          {text}
+                        </span>
+                      </div>
+                    ),
+                )}
+                {r.stderr && (
+                  <pre className="whitespace-pre-wrap text-red-400">
+                    {r.stderr}
+                  </pre>
+                )}
+                {r.timed_out && (
+                  <div className="text-yellow-500">Time limit reached</div>
+                )}
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
 export default function PlaygroundEditor({
   language: lockedLanguage,
   starterCode,
   exerciseId,
   examples = [],
+  testMode = "program",
   solved = false,
   onSolved,
   className = "h-[80vh]",
@@ -98,6 +161,12 @@ export default function PlaygroundEditor({
   const [notice, setNotice] = useState("");
   const [running, setRunning] = useState(false);
   const [result, setResult] = useState<RunResult | null>(null);
+  const [exampleResults, setExampleResults] = useState<TestResult[] | null>(
+    null,
+  );
+  const callsFunction =
+    testMode === "function" && examples.some((e) => !e.is_hidden);
+  const labels = testLabels(testMode);
   const [stdin, setStdin] = useState(
     () => examples.find((e) => !e.is_hidden)?.stdin ?? "",
   );
@@ -128,27 +197,35 @@ export default function PlaygroundEditor({
     }
     setRunning(true);
     setResult(null);
+    setExampleResults(null);
     setPanel("output");
+    const code = editorRef.current.getValue();
+    const address = callsFunction
+      ? `${API_URL}/api/submit/run_examples/${exerciseId}`
+      : `${API_URL}/playground/run`;
     try {
-      const res = await fetch(`${API_URL}/playground/run`, {
+      const res = await fetch(address, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify({
-          lang: languageRef.current,
-          code: editorRef.current.getValue(),
-          stdin,
-        }),
+        body: JSON.stringify(
+          callsFunction ? { code } : { lang: languageRef.current, code, stdin },
+        ),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) {
         const message =
           res.status === 401 || res.status === 422
             ? "Session expired. Please log in again."
-            : data.error || data.msg || `Run failed (${res.status})`;
+            : data.error ||
+              data.message ||
+              data.msg ||
+              `Run failed (${res.status})`;
         setResult({ error: message });
+      } else if (callsFunction) {
+        setExampleResults(data.data);
       } else {
         setResult(data);
       }
@@ -564,19 +641,21 @@ export default function PlaygroundEditor({
         )}
       </div>
 
-      <div className="shrink-0 border-t border-white/10 px-3 py-2">
-        <label htmlFor="stdin" className="mb-1 block text-sm text-white/60">
-          Input for your program (optional)
-        </label>
-        <textarea
-          id="stdin"
-          value={stdin}
-          onChange={(e) => setStdin(e.target.value)}
-          rows={2}
-          spellCheck={false}
-          className="w-full resize-none rounded border border-white/10 bg-transparent px-2 py-1 font-mono text-sm text-white/80 outline-none focus:border-white/30"
-        />
-      </div>
+      {testMode !== "function" && (
+        <div className="shrink-0 border-t border-white/10 px-3 py-2">
+          <label htmlFor="stdin" className="mb-1 block text-sm text-white/60">
+            Input for your program (optional)
+          </label>
+          <textarea
+            id="stdin"
+            value={stdin}
+            onChange={(e) => setStdin(e.target.value)}
+            rows={2}
+            spellCheck={false}
+            className="w-full resize-none rounded border border-white/10 bg-transparent px-2 py-1 font-mono text-sm text-white/80 outline-none focus:border-white/30"
+          />
+        </div>
+      )}
 
       <div className="flex shrink-0 border-t border-white/10">
         {tab("output", "Output")}
@@ -586,12 +665,22 @@ export default function PlaygroundEditor({
       <div className="h-44 shrink-0 overflow-auto p-3 font-mono text-sm">
         {panel === "output" && (
           <>
-            {!result && !running && (
+            {!result && !exampleResults && !running && (
               <span className="text-white/60">
-                Output appears here. Ctrl+Enter to run.
+                {callsFunction
+                  ? "Run tries your function on the examples. Ctrl+Enter to run."
+                  : "Output appears here. Ctrl+Enter to run."}
               </span>
             )}
             {running && <span className="text-white/60">Running...</span>}
+            {exampleResults && (
+              <TestList
+                results={exampleResults}
+                examples={examples}
+                labels={labels}
+                name="Example"
+              />
+            )}
             {result?.error && (
               <div className="text-red-400">{result.error}</div>
             )}
@@ -671,61 +760,14 @@ export default function PlaygroundEditor({
                     </p>
                   </div>
                 )}
-                <ul className="mt-3 space-y-2">
-                  {(submission.test_results ?? []).map((r, i) => {
-                    const example = examples.find((e) => e.id === r.test_id);
-                    return (
-                      <li key={r.test_id}>
-                        <div
-                          className={
-                            r.passed ? "text-green-400" : "text-red-400"
-                          }
-                        >
-                          {r.passed ? "✓" : "✗"} Test {i + 1}
-                          {r.is_hidden && (
-                            <span className="text-white/60"> (hidden)</span>
-                          )}
-                        </div>
-                        {!r.passed && !r.is_hidden && (
-                          <div className="ml-4 mt-1 space-y-1 text-xs text-white/70">
-                            {example?.stdin ? (
-                              <div>
-                                Input:{" "}
-                                <span className="text-white/90">
-                                  {example.stdin}
-                                </span>
-                              </div>
-                            ) : null}
-                            {example?.expected_output !== undefined && (
-                              <div>
-                                Expected:{" "}
-                                <span className="text-white/90">
-                                  {example.expected_output}
-                                </span>
-                              </div>
-                            )}
-                            <div>
-                              Got:{" "}
-                              <span className="text-white/90">
-                                {r.actual_output || "(nothing)"}
-                              </span>
-                            </div>
-                            {r.stderr && (
-                              <pre className="whitespace-pre-wrap text-red-400">
-                                {r.stderr}
-                              </pre>
-                            )}
-                            {r.timed_out && (
-                              <div className="text-yellow-500">
-                                Time limit reached
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
+                <div className="mt-3">
+                  <TestList
+                    results={submission.test_results ?? []}
+                    examples={examples}
+                    labels={labels}
+                    name="Test"
+                  />
+                </div>
               </>
             )}
           </>
