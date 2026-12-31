@@ -91,6 +91,11 @@ export default function LoginPage() {
             required
             autoComplete="current-password"
           />
+          <p className="mt-2">
+            <Link href="/forgot-password" className="link">
+              Forgot password?
+            </Link>
+          </p>
         </div>
 
         {error && <Notice kind="error">{error}</Notice>}
