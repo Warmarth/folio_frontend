@@ -383,7 +383,7 @@ export default function PlaygroundEditor({
     if (!WS_URL) {
       setStatus("disconnected");
       setNotice(
-        "Error checking isn't set up here. You can still run your code.",
+        "The code checker isn't set up here. You can still run your code.",
       );
       return;
     }
@@ -421,7 +421,7 @@ export default function PlaygroundEditor({
       if (event.code === 1013)
         setNotice("Server is busy. Try again in a moment.");
       else if (event.code === 1011)
-        setNotice("Error checking stopped. You can still run your code.");
+        setNotice("The code checker stopped. You can still run your code.");
       else if (event.reason === "idle")
         setNotice("Disconnected after inactivity. Click Reconnect.");
       else if (event.reason === "Too many messages")
@@ -494,10 +494,10 @@ export default function PlaygroundEditor({
         <span className="flex items-center gap-2">
           <span className={`h-2 w-2 rounded-full ${DOT[status]}`} />
           {status === "connected"
-            ? "Error checking on"
+            ? "Code checker connected"
             : status === "connecting"
-              ? "Connecting"
-              : "Error checking off"}
+              ? "Code checker connecting..."
+              : "Code checker off"}
         </span>
         {notice && <span className="text-yellow-500">{notice}</span>}
         {status === "disconnected" && (
