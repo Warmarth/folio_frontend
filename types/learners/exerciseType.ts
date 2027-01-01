@@ -12,8 +12,9 @@ export type ExerciseLanguage = "go" | "python" | "javascript" | "typescript";
  * How an exercise is checked.
  * "program": tests type input and read what is printed. "function": tests call the learner's function.
  * "page" and "react": a web page or a React app, checked by the AI.
+ * "sql": a query, checked by what it gives on the mentor's tables.
  */
-export type TestMode = "program" | "function" | "page" | "react";
+export type TestMode = "program" | "function" | "page" | "react" | "sql";
 
 export interface ExerciseContent {
   id?: string;

@@ -5,9 +5,15 @@ import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { Loading, Notice, PageHeader } from "@/app/components/ui";
 import { STARTERS, type WebFiles, type WebKind } from "@/lib/webPreview";
+import { SQL_EXAMPLE, type SqlFields } from "@/lib/sql";
 import { TestMode } from "@/types/learners/exerciseType";
 
 const WebEditor = dynamic(() => import("@/app/components/WebEditor"), {
+  ssr: false,
+  loading: () => <Loading />,
+});
+
+const SqlExerciseFields = dynamic(() => import("./SqlExerciseFields"), {
   ssr: false,
   loading: () => <Loading />,
 });
@@ -134,6 +140,10 @@ export default function CreateExerciseForm() {
   // Web exercises (category "frontend")
   const [webAnswer, setWebAnswer] = useState<WebKind | "">("page");
   const [webFiles, setWebFiles] = useState<Record<WebKind, WebFiles>>(STARTERS);
+
+  // SQL exercises (category "database")
+  const [sqlAnswer, setSqlAnswer] = useState(true);
+  const [sqlFields, setSqlFields] = useState<SqlFields>(SQL_EXAMPLE);
   const [trying, setTrying] = useState(false);
   const [tried, setTried] = useState<TriedTest[] | null>(null);
   const [tryError, setTryError] = useState("");
@@ -145,6 +155,7 @@ export default function CreateExerciseForm() {
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
   const isCodeExercise = category === "programming";
   const webKind = category === "frontend" && webAnswer ? webAnswer : null;
+  const isSql = category === "database" && sqlAnswer;
   const callsFunction = testMode === "function";
   const example = EXAMPLES[language];
   // Rows left completely empty are ignored.
@@ -278,6 +289,7 @@ export default function CreateExerciseForm() {
             test_mode: webKind,
             starter_code: JSON.stringify(webFiles[webKind]),
           }),
+          ...(isSql && { test_mode: "sql", ...sqlFields }),
         }),
       });
 
@@ -302,7 +314,7 @@ export default function CreateExerciseForm() {
   }
 
   return (
-    <div className={webKind ? "max-w-6xl" : "max-w-3xl"}>
+    <div className={webKind || isSql ? "max-w-6xl" : "max-w-3xl"}>
       <PageHeader title="New exercise">
         Learners in your group can start it as soon as you save.
       </PageHeader>
@@ -717,6 +729,51 @@ export default function CreateExerciseForm() {
                   review it.
                 </p>
               </div>
+            )}
+          </div>
+        )}
+
+        {/* Tables and a query (database exercises only) */}
+        {category === "database" && (
+          <div className="space-y-6 rounded-md bg-paper p-5">
+            <fieldset>
+              <legend className="label">What will learners hand in?</legend>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                {[
+                  {
+                    sql: true,
+                    label: "An SQL query",
+                    detail: "Folio runs it on your tables and checks the rows",
+                  },
+                  {
+                    sql: false,
+                    label: "A written answer",
+                    detail: "Text only, nothing to run",
+                  },
+                ].map(({ sql, label, detail }) => (
+                  <label
+                    key={label}
+                    className="cursor-pointer rounded-md border border-line bg-surface p-4 has-checked:border-brand has-checked:bg-brand-soft has-focus-visible:outline-3 has-focus-visible:outline-brand"
+                  >
+                    <span className="flex items-center gap-2 font-semibold">
+                      <input
+                        type="radio"
+                        name="sql-answer"
+                        checked={sqlAnswer === sql}
+                        onChange={() => setSqlAnswer(sql)}
+                        className="accent-brand"
+                      />
+                      {label}
+                    </span>
+                    <span className="mt-1 block text-sm text-muted">
+                      {detail}
+                    </span>
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {isSql && (
+              <SqlExerciseFields value={sqlFields} onChange={setSqlFields} />
             )}
           </div>
         )}

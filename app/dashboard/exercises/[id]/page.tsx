@@ -20,6 +20,11 @@ const WebExercise = dynamic(() => import("@/app/components/WebExercise"), {
   loading: () => <Loading />,
 });
 
+const SqlExercise = dynamic(() => import("@/app/components/SqlExercise"), {
+  ssr: false,
+  loading: () => <Loading />,
+});
+
 export default function ExerciseDetailsPage() {
   const params = useParams();
   const id = params.id as string;
@@ -75,8 +80,11 @@ export default function ExerciseDetailsPage() {
   const hiddenCount = Math.max(testCount - visibleExamples.length, 0);
   const labels = testLabels(exercise.test_mode);
   const webKind = isWebKind(exercise.test_mode) ? exercise.test_mode : null;
+  const isSql = exercise.test_mode === "sql";
   const isCodeExercise =
-    !webKind && (exercise.category === "programming" || testCount > 0);
+    !webKind &&
+    !isSql &&
+    (exercise.category === "programming" || testCount > 0);
 
   const task = (
     <section className="space-y-6">
@@ -89,6 +97,7 @@ export default function ExerciseDetailsPage() {
           {isCodeExercise && exercise.language && (
             <span className="badge badge-plain">{cap(exercise.language)}</span>
           )}
+          {isSql && <span className="badge badge-plain">SQL</span>}
           {webKind && (
             <span className="badge badge-plain">{WEB_LABEL[webKind]}</span>
           )}
@@ -112,7 +121,7 @@ export default function ExerciseDetailsPage() {
         </div>
       )}
 
-      {visibleExamples.length > 0 && (
+      {!isSql && visibleExamples.length > 0 && (
         <div>
           <h2 className="text-lg font-bold">Examples</h2>
           <div className="mt-3 space-y-3">
@@ -145,7 +154,7 @@ export default function ExerciseDetailsPage() {
         </div>
       )}
 
-      {testCount > 0 && (
+      {!isSql && testCount > 0 && (
         <p className="text-sm text-muted">
           Submitting checks your code against {testCount} test
           {testCount === 1 ? "" : "s"}
@@ -158,11 +167,21 @@ export default function ExerciseDetailsPage() {
     </section>
   );
 
-  // Web exercises get files and a live page, code exercises the code editor, the rest a text box.
+  // SQL exercises get their tables and a query box, web exercises get files and a live page, code exercises the code editor, the rest a text box.
   return (
     <>
       {back}
-      {webKind ? (
+      {isSql ? (
+        <SqlExercise
+          exerciseId={id}
+          starterCode={exercise.starter_code}
+          hasHiddenRows={hiddenCount > 0}
+          solved={solved}
+          onSolved={() => setSolved(true)}
+        >
+          {task}
+        </SqlExercise>
+      ) : webKind ? (
         <div className="space-y-8">
           {task}
           <WebExercise

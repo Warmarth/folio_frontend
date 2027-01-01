@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   AppWindow,
+  Database,
   BarChart3,
   Bell,
   BookOpen,
@@ -52,6 +53,7 @@ const LINKS: NavLink[] = [
   { href: "/mentor/performance", label: "Performance", icon: BarChart3 },
   { href: "/mentor/playground", label: "Playground", icon: Code2 },
   { href: "/mentor/web", label: "Web playground", icon: AppWindow },
+  { href: "/mentor/sql", label: "SQL playground", icon: Database },
   { href: "/mentor", label: "Profile", icon: UserRound },
   { href: "/mentor/settings", label: "Settings", icon: Settings },
 ];

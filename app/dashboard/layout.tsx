@@ -6,6 +6,7 @@ import {
   AppWindow,
   BookOpen,
   Code2,
+  Database,
   House,
   MessageSquareCode,
   Settings,
@@ -22,6 +23,7 @@ const LINKS: NavLink[] = [
   { href: "/dashboard/exercises", label: "Exercises", icon: BookOpen },
   { href: "/dashboard/playground", label: "Playground", icon: Code2 },
   { href: "/dashboard/web", label: "Web playground", icon: AppWindow },
+  { href: "/dashboard/sql", label: "SQL playground", icon: Database },
   {
     href: "/dashboard/code-review",
     label: "Code review",

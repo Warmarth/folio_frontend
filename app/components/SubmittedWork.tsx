@@ -17,6 +17,7 @@ export default function SubmittedWork({
   mode?: string;
   answer: string;
 }) {
+  // SQL and other code are text.
   const files = isWebKind(mode) ? parseFiles(mode, answer) : null;
   if (!files || !isWebKind(mode))
     return <pre className="code-block max-h-[32rem]">{answer}</pre>;

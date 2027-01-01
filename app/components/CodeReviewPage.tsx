@@ -58,7 +58,9 @@ function Detail({ submissionId }: { submissionId: string }) {
           <span className="badge badge-plain">
             {isWebKind(submission.test_mode)
               ? WEB_LABEL[submission.test_mode]
-              : cap(submission.language)}
+              : submission.test_mode === "sql"
+                ? "SQL"
+                : cap(submission.language)}
           </span>
           <span
             className={`badge ${submission.is_completed ? "badge-pass" : "badge-fail"}`}
@@ -132,7 +134,9 @@ function Detail({ submissionId }: { submissionId: string }) {
                 </div>
                 {!t.passed && !t.is_hidden && (
                   <div className="mt-2 space-y-1 font-mono text-sm">
-                    <div>Got: {t.actual_output || "(nothing)"}</div>
+                    {submission.test_mode !== "sql" && (
+                      <div>Got: {t.actual_output || "(nothing)"}</div>
+                    )}
                     {t.stderr && (
                       <pre className="whitespace-pre-wrap text-fail">
                         {t.stderr}
