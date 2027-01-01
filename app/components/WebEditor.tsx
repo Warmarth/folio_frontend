@@ -112,7 +112,7 @@ export default function WebEditor({
     if (!FILE_NAME[kind].test(name)) {
       setAddError(
         kind === "react"
-          ? "Use a name like Card.jsx or card.css"
+          ? "Use a name like Card.jsx, Card.tsx or card.css"
           : "Use a name like menu.js or menu.css",
       );
       return;

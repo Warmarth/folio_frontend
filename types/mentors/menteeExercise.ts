@@ -1,4 +1,7 @@
 export interface menteeExerciseData {
+  test_mode?: string;
+  test_count?: number;
+  language?: string;
   data: Record<string, unknown>;
   id?: string;
   title: string;

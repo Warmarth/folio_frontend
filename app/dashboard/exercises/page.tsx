@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ExerciseData } from "@/types/learners/exerciseType";
+import { exerciseKind } from "@/lib/exerciseKind";
 import { exercise } from "@/lib/api/serverRequests";
 import {
   Empty,
@@ -63,6 +64,7 @@ export default function ExercisesPage() {
             description={exercise.description}
             level={exercise.level}
             xp={exercise.xp_points}
+            kind={exerciseKind(exercise)}
           />
         ))}
       </div>

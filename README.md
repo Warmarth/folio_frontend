@@ -58,6 +58,7 @@ npm run start
 ## App Features
 
 - Web playground for HTML, CSS, JavaScript and React. It runs in the learner's browser, inside a sandboxed frame; React and imported packages come from esm.sh
+- SQL playground: run your tables to see them, or upload a CSV file to make one, then query them
 - Landing page and public marketing content
 - User registration and login
 - Learner dashboard with profiles and mentorship discovery

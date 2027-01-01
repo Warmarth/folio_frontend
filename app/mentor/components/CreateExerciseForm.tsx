@@ -120,12 +120,16 @@ function PastedWarning({
   );
 }
 
-export default function CreateExerciseForm() {
+export default function CreateExerciseForm({
+  startCategory = "",
+}: {
+  startCategory?: string;
+}) {
   const router = useRouter();
 
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [category, setCategory] = useState("");
+  const [category, setCategory] = useState(startCategory);
   const [difficulty, setDifficulty] = useState("easy");
   const [instructions, setInstructions] = useState("");
   const [evaluationCriteria, setEvaluationCriteria] = useState("");
@@ -373,7 +377,7 @@ export default function CreateExerciseForm() {
               <option value="programming">Programming</option>
               <option value="frontend">Frontend</option>
               <option value="backend">Backend</option>
-              <option value="database">Database</option>
+              <option value="database">SQL and databases</option>
               <option value="design">Design</option>
               <option value="business">Business</option>
               <option value="other">Other</option>
