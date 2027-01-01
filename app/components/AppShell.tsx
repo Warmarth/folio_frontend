@@ -76,9 +76,8 @@ export default function AppShell({
   const label = mini ? "lg:sr-only" : "";
   const row = mini ? "lg:justify-center lg:px-0" : "";
   // Pages with a code editor use all the room there is.
-  const hasEditor = /\/(playground|web|exercises\/.+|create_exercise)$/.test(
-    pathname,
-  );
+  const hasEditor =
+    /\/(playground|web|sql|exercises\/.+|create_exercise)$/.test(pathname);
   const { home, panel, label: roleName } = ROLES[role];
 
   // The most specific link that matches the page we are on.

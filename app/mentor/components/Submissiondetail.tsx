@@ -8,6 +8,7 @@ import CallButtons from "@/app/components/CallButtons";
 import { SubmissionDetailData } from "@/types/mentors/menteeSubmission";
 import { Loading, Notice } from "@/app/components/ui";
 import { dateTime } from "@/lib/format";
+import SqlCheck from "./SqlCheck";
 import { testLabels } from "@/lib/testLabels";
 
 export default function SubmissionDetail({
@@ -137,46 +138,54 @@ export default function SubmissionDetail({
                       </span>
                     )}
                   </summary>
-                  <div className="grid grid-cols-1 gap-3 bg-paper px-4 py-3 font-mono text-sm sm:grid-cols-3">
-                    <div>
-                      <div className="font-sans text-muted">{labels.input}</div>
-                      <pre className="whitespace-pre-wrap">
-                        {t.stdin || "(none)"}
-                      </pre>
+                  {submission.test_mode === "sql" ? (
+                    <SqlCheck test={t} />
+                  ) : (
+                    <div className="grid grid-cols-1 gap-3 bg-paper px-4 py-3 font-mono text-sm sm:grid-cols-3">
+                      <div>
+                        <div className="font-sans text-muted">
+                          {labels.input}
+                        </div>
+                        <pre className="whitespace-pre-wrap">
+                          {t.stdin || "(none)"}
+                        </pre>
+                      </div>
+                      <div>
+                        <div className="font-sans text-muted">
+                          {labels.expected}
+                        </div>
+                        <pre className="whitespace-pre-wrap">
+                          {t.expected_output}
+                        </pre>
+                      </div>
+                      <div>
+                        <div className="font-sans text-muted">
+                          {labels.actual}
+                        </div>
+                        <pre className="whitespace-pre-wrap">
+                          {t.actual_output || "(nothing)"}
+                        </pre>
+                      </div>
+                      {t.printed && (
+                        <div className="sm:col-span-3">
+                          <div className="font-sans text-muted">
+                            Also printed
+                          </div>
+                          <pre className="whitespace-pre-wrap">{t.printed}</pre>
+                        </div>
+                      )}
+                      {t.stderr && (
+                        <pre className="whitespace-pre-wrap text-fail sm:col-span-3">
+                          {t.stderr}
+                        </pre>
+                      )}
+                      {t.timed_out && (
+                        <div className="font-sans text-warn">
+                          Time limit reached
+                        </div>
+                      )}
                     </div>
-                    <div>
-                      <div className="font-sans text-muted">
-                        {labels.expected}
-                      </div>
-                      <pre className="whitespace-pre-wrap">
-                        {t.expected_output}
-                      </pre>
-                    </div>
-                    <div>
-                      <div className="font-sans text-muted">
-                        {labels.actual}
-                      </div>
-                      <pre className="whitespace-pre-wrap">
-                        {t.actual_output || "(nothing)"}
-                      </pre>
-                    </div>
-                    {t.printed && (
-                      <div className="sm:col-span-3">
-                        <div className="font-sans text-muted">Also printed</div>
-                        <pre className="whitespace-pre-wrap">{t.printed}</pre>
-                      </div>
-                    )}
-                    {t.stderr && (
-                      <pre className="whitespace-pre-wrap text-fail sm:col-span-3">
-                        {t.stderr}
-                      </pre>
-                    )}
-                    {t.timed_out && (
-                      <div className="font-sans text-warn">
-                        Time limit reached
-                      </div>
-                    )}
-                  </div>
+                  )}
                 </details>
               </li>
             ))}
