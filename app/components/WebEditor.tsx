@@ -45,6 +45,8 @@ type Props = {
   readOnly?: boolean; // look and run, but not change
   left?: React.ReactNode; // what goes in the bar above the files
   right?: React.ReactNode;
+  /** Filled with a check to do before handing the files in: false when their types are wrong. */
+  checkRef?: React.RefObject<(() => Promise<boolean>) | null>;
   /** The height on wide screens, or "stacked" to put the page under the code in a narrow place. */
   layout?: "tall" | "short" | "stacked";
 };
@@ -66,6 +68,7 @@ export default function WebEditor({
   readOnly = false,
   left,
   right,
+  checkRef,
   layout = "tall",
 }: Props) {
   const [files, setFiles] = useState(initialFiles);
@@ -109,15 +112,15 @@ export default function WebEditor({
     }
   }
 
-  /** What stops the code from running: nothing may run while its types are wrong. */
-  async function typeProblems() {
+  /** What is wrong with the types. Nothing may run, or be handed in, until they are right. */
+  async function typeProblems(stopped: "Not run" | "Not submitted") {
     if (!hasTypes(files)) return [];
     try {
       const mistakes = await checkTypes(await loader.init(), files);
       await underline(mistakes);
       if (!mistakes.length) return [];
       return [
-        `Not run: fix ${mistakes.length === 1 ? "this mistake" : `these ${mistakes.length} mistakes`} first.`,
+        `${stopped}: fix ${mistakes.length === 1 ? "this mistake" : `these ${mistakes.length} mistakes`} first.`,
         ...mistakes.map(
           ({ file, startLineNumber, message }) =>
             `${file}, line ${startLineNumber}: ${message}`,
@@ -125,7 +128,7 @@ export default function WebEditor({
       ];
     } catch {
       return [
-        "Not run: the types could not be checked. Check your internet connection and press Run again.",
+        `${stopped}: the types could not be checked. Check your internet connection and try again.`,
       ];
     }
   }
@@ -136,7 +139,7 @@ export default function WebEditor({
     setLines([]);
     try {
       const { html, problems } = await buildPreview(kind, files);
-      const wrong = html === null ? [] : await typeProblems();
+      const wrong = html === null ? [] : await typeProblems("Not run");
       setLines(
         [...wrong, ...problems].map((text) => ({ level: "error", text })),
       );
@@ -147,8 +150,15 @@ export default function WebEditor({
     }
   }
 
+  async function check() {
+    const wrong = await typeProblems("Not submitted");
+    if (wrong.length) setLines(wrong.map((text) => ({ level: "error", text })));
+    return wrong.length === 0;
+  }
+
   useEffect(() => {
     runRef.current = run;
+    if (checkRef) checkRef.current = check;
   });
 
   useEffect(() => {
