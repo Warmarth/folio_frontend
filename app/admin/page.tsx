@@ -3,7 +3,7 @@
 import { Loading, Notice, PageHeader, Stats } from "@/app/components/ui";
 import { admin } from "@/lib/api/admin";
 import LatestWork from "./LatestWork";
-import { useLoad } from "./useLoad";
+import { useLoad } from "@/lib/useLoad";
 
 export default function AdminOverviewPage() {
   const { data, error } = useLoad(admin.overview);

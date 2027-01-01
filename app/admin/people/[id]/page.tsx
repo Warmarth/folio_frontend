@@ -14,7 +14,7 @@ import {
 import { admin } from "@/lib/api/admin";
 import { cap, shortDate } from "@/lib/format";
 import LatestWork from "../../LatestWork";
-import { useLoad } from "../../useLoad";
+import { useLoad } from "@/lib/useLoad";
 
 export default function PersonPage() {
   const { id } = useParams<{ id: string }>();

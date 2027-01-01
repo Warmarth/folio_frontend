@@ -25,7 +25,10 @@ import { MentorPerformanceResponse } from "@/types/mentors/performance";
 import { GroupLearnersResponse } from "@/types/mentors/menteeType";
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-async function request<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function request<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
   const token = localStorage.getItem("access_token");
   const isForm = options.body instanceof FormData;
   const res = await fetch(`${API_URL}${path}`, {
