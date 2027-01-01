@@ -16,6 +16,7 @@ import {
   Settings,
   UserRound,
   Users,
+  Video,
 } from "lucide-react";
 import AppShell, { NavLink } from "@/app/components/AppShell";
 import { Loading, Notice } from "@/app/components/ui";
@@ -49,6 +50,7 @@ const LINKS: NavLink[] = [
   { href: "/mentor/dashboard", label: "Home", icon: House },
   { href: "/mentor/submissions", label: "Submissions", icon: FileText },
   { href: "/mentor/exercises", label: "Exercises", icon: BookOpen },
+  { href: "/mentor/courses", label: "Courses", icon: Video },
   { href: "/mentor/learners", label: "Learners", icon: Users },
   { href: "/mentor/performance", label: "Performance", icon: BarChart3 },
   { href: "/mentor/playground", label: "Playground", icon: Code2 },

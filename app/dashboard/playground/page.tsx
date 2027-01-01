@@ -1,4 +1,5 @@
 import PlaygroundEditor from "../../components/playgroundeditor";
+import PlaygroundGate from "@/app/components/PlaygroundGate";
 import { PageHeader } from "@/app/components/ui";
 
 export default function PlaygroundPage() {
@@ -7,7 +8,9 @@ export default function PlaygroundPage() {
       <PageHeader title="Playground">
         Write and run code freely. Nothing here is graded.
       </PageHeader>
-      <PlaygroundEditor />
+      <PlaygroundGate>
+        <PlaygroundEditor />
+      </PlaygroundGate>
     </>
   );
 }
