@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import InstallButton from "./components/InstallButton";
 import { Logo } from "./components/ui";
 
 const REVIEWS = [
@@ -191,6 +192,7 @@ export default function Home() {
                 Become a mentor
               </Link>
             </div>
+            <InstallButton className="mt-5 font-semibold text-white/85 underline underline-offset-4 hover:text-white focus-visible:outline-marker" />
           </div>
           <ReviewSheet />
         </section>
