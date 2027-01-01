@@ -41,6 +41,7 @@ export default function WebExercise({
     }
   });
   const latest = useRef(first);
+  const checkRef = useRef<(() => Promise<boolean>) | null>(null);
   const [start, setStart] = useState({ version: 0, files: first });
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
@@ -69,6 +70,12 @@ export default function WebExercise({
     setError("");
     setResult(null);
     try {
+      if (!(await checkRef.current?.())) {
+        setError(
+          "Not submitted: your TypeScript needs fixing first. The console says what is wrong.",
+        );
+        return;
+      }
       const response = await fetch(
         `${process.env.NEXT_PUBLIC_API_URL}/api/submit/post_exercise/${exerciseId}`,
         {
@@ -105,6 +112,7 @@ export default function WebExercise({
         kind={kind}
         files={start.files}
         onChange={save}
+        checkRef={checkRef}
         left={
           <>
             <span className="rounded border border-white/20 px-2 py-1">
