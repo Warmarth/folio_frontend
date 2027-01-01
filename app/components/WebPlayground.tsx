@@ -5,32 +5,52 @@ import WebEditor from "./WebEditor";
 import {
   parseFiles,
   STARTERS,
+  TYPED_STARTER,
   WEB_LABEL,
   type WebFiles,
   type WebKind,
 } from "@/lib/webPreview";
 
-const storageKey = (kind: WebKind) => `folio-web-${kind}`;
+const CHOICES: {
+  id: string; // also names the saved files
+  label: string;
+  kind: WebKind;
+  starter: WebFiles;
+}[] = [
+  { id: "page", label: WEB_LABEL.page, kind: "page", starter: STARTERS.page },
+  {
+    id: "react",
+    label: WEB_LABEL.react,
+    kind: "react",
+    starter: STARTERS.react,
+  },
+  {
+    id: "react-ts",
+    label: "React with TypeScript",
+    kind: "react",
+    starter: TYPED_STARTER,
+  },
+];
 
-function loadFiles(kind: WebKind): WebFiles {
+const storageKey = (id: string) => `folio-web-${id}`;
+
+function loadFiles({ id, kind, starter }: (typeof CHOICES)[number]): WebFiles {
   try {
-    return (
-      parseFiles(kind, localStorage.getItem(storageKey(kind))) ?? STARTERS[kind]
-    );
+    return parseFiles(kind, localStorage.getItem(storageKey(id))) ?? starter;
   } catch {
-    return STARTERS[kind];
+    return starter;
   }
 }
 
 /** Build anything, with nothing graded. */
 export default function WebPlayground() {
-  const [kind, setKind] = useState<WebKind>("page");
+  const [choice, setChoice] = useState(CHOICES[0]);
   const [version, setVersion] = useState(0); // a new editor after Reset
   const [notSaved, setNotSaved] = useState(false);
 
   function save(files: WebFiles) {
     try {
-      localStorage.setItem(storageKey(kind), JSON.stringify(files));
+      localStorage.setItem(storageKey(choice.id), JSON.stringify(files));
       setNotSaved(false);
     } catch {
       setNotSaved(true);
@@ -45,27 +65,29 @@ export default function WebPlayground() {
     )
       return;
     try {
-      localStorage.removeItem(storageKey(kind));
+      localStorage.removeItem(storageKey(choice.id));
     } catch {}
     setVersion((v) => v + 1);
   }
 
   return (
     <WebEditor
-      key={`${kind}-${version}`}
-      kind={kind}
-      files={loadFiles(kind)}
+      key={`${choice.id}-${version}`}
+      kind={choice.kind}
+      files={loadFiles(choice)}
       onChange={save}
       left={
         <>
           <select
             aria-label="What to build with"
-            value={kind}
-            onChange={(event) => setKind(event.target.value as WebKind)}
+            value={choice.id}
+            onChange={(event) =>
+              setChoice(CHOICES.find(({ id }) => id === event.target.value)!)
+            }
             className="min-h-9 rounded border border-white/20 bg-transparent px-2"
           >
-            {Object.entries(WEB_LABEL).map(([value, label]) => (
-              <option key={value} value={value} className="text-black">
+            {CHOICES.map(({ id, label }) => (
+              <option key={id} value={id} className="text-black">
                 {label}
               </option>
             ))}

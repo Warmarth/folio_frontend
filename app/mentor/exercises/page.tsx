@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { menteeExerciseData } from "@/types/mentors/menteeExercise";
+import { exerciseKind } from "@/lib/exerciseKind";
 import { mentorExercise } from "@/lib/api/serverRequests";
 import {
   Empty,
@@ -35,7 +36,17 @@ const ExercisesPage = () => {
 
   return (
     <>
-      <PageHeader title="Your exercises">
+      <PageHeader
+        title="Your exercises"
+        actions={
+          <Link
+            href="/mentor/dashboard/create_exercise?kind=sql"
+            className="btn btn-secondary"
+          >
+            New SQL exercise
+          </Link>
+        }
+      >
         Every learner in your group can work on these.
       </PageHeader>
 
@@ -65,6 +76,7 @@ const ExercisesPage = () => {
             description={exercise.description}
             level={exercise.level}
             xp={exercise.xp_points}
+            kind={exerciseKind(exercise)}
           />
         ))}
       </div>

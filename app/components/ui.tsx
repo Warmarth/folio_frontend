@@ -184,12 +184,14 @@ export function ExerciseRow({
   description,
   level,
   xp,
+  kind,
 }: {
   href: string;
   title: string;
   description?: string;
   level?: string;
   xp?: number;
+  kind?: string; // such as SQL or Go
 }) {
   return (
     <Link
@@ -198,6 +200,7 @@ export function ExerciseRow({
     >
       <span className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="mr-auto text-lg font-semibold">{title}</span>
+        {kind && <span className="badge badge-brand">{kind}</span>}
         {level && <LevelBadge level={level} />}
         {xp !== undefined && <span className="badge badge-plain">{xp} XP</span>}
       </span>

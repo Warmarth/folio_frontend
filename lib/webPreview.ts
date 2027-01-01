@@ -8,10 +8,11 @@ export type WebKind = "page" | "react";
 export type WebFiles = Record<string, string>;
 export type ConsoleLine = { level: "log" | "warn" | "error"; text: string };
 
-export const ENTRY: Record<WebKind, string> = {
-  page: "index.html",
-  react: "App.jsx",
-};
+/** The file that is shown first. A React app can start from App.jsx, or from App.tsx. */
+export function entryOf(kind: WebKind, files: WebFiles) {
+  if (kind === "page") return "index.html";
+  return Object.hasOwn(files, "App.tsx") ? "App.tsx" : "App.jsx";
+}
 
 export const STARTERS: Record<WebKind, WebFiles> = {
   page: {
@@ -98,6 +99,20 @@ button {
   },
 };
 
+/** The same React app, in TypeScript. */
+export const TYPED_STARTER: WebFiles = {
+  "App.tsx": STARTERS.react["App.jsx"],
+  "Greeting.tsx": `type Props = {
+  name: string;
+};
+
+export default function Greeting({ name }: Props) {
+  return <h1>Hello, {name}</h1>;
+}
+`,
+  "style.css": STARTERS.react["style.css"],
+};
+
 const REACT = "19.2.7";
 const CDN = "https://esm.sh";
 const PACKAGES: Record<string, string> = {
@@ -141,9 +156,9 @@ const REPORTER = `(() => {
   });
 })();`;
 
-// Loads the learner's modules, then shows the default export of App.jsx.
+// Loads the learner's modules, then shows the default export of the first file.
 const REACT_RUNNER = `(async () => {
-  const { files, packages } = JSON.parse(document.getElementById("project").textContent);
+  const { files, packages, entry } = JSON.parse(document.getElementById("project").textContent);
   const loaded = {};
   try {
     await Promise.all(packages.map(async (name) => {
@@ -165,8 +180,8 @@ const REACT_RUNNER = `(async () => {
       }
       return module.exports;
     };
-    const App = load("./App.jsx").default;
-    if (typeof App !== "function") throw new Error("App.jsx must have a default export: export default function App() { ... }");
+    const App = load("./" + entry).default;
+    if (typeof App !== "function") throw new Error(entry + " must have a default export: export default function App() { ... }");
     const options = { onUncaughtError: __report, onRecoverableError: __report };
     loaded["react-dom/client"].createRoot(document.getElementById("root"), options)
       .render(loaded["react/jsx-runtime"].jsx(App, {}));
@@ -276,7 +291,7 @@ async function buildReact(files: WebFiles) {
 </head>
 <body>
 <div id="root"></div>
-<script type="application/json" id="project">${json({ files: ready, packages: [...packages] })}</script>
+<script type="application/json" id="project">${json({ files: ready, packages: [...packages], entry: entryOf("react", files) })}</script>
 <script type="module">${REACT_RUNNER}</script>
 </body>
 </html>`,
@@ -308,7 +323,8 @@ export function parseFiles(
   try {
     const files = JSON.parse(text ?? "");
     const good =
-      typeof files?.[ENTRY[kind]] === "string" &&
+      files &&
+      typeof files[entryOf(kind, files)] === "string" &&
       Object.values(files).every((c) => typeof c === "string");
     return good ? files : null;
   } catch {
