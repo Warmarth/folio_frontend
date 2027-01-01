@@ -11,6 +11,7 @@ import {
   MessageSquareCode,
   Settings,
   TrendingUp,
+  Video,
   UserRound,
   Users,
 } from "lucide-react";
@@ -21,6 +22,7 @@ const API_URL = process.env.NEXT_PUBLIC_API_URL;
 const LINKS: NavLink[] = [
   { href: "/dashboard", label: "Home", icon: House },
   { href: "/dashboard/exercises", label: "Exercises", icon: BookOpen },
+  { href: "/dashboard/courses", label: "Courses", icon: Video },
   { href: "/dashboard/playground", label: "Playground", icon: Code2 },
   { href: "/dashboard/web", label: "Web playground", icon: AppWindow },
   { href: "/dashboard/sql", label: "SQL playground", icon: Database },

@@ -211,7 +211,14 @@ export default function PlaygroundEditor({
           Authorization: `Bearer ${token}`,
         },
         body: JSON.stringify(
-          callsFunction ? { code } : { lang: languageRef.current, code, stdin },
+          callsFunction
+            ? { code }
+            : {
+                lang: languageRef.current,
+                code,
+                stdin,
+                exercise_id: exerciseId,
+              },
         ),
       });
       const data = await res.json().catch(() => ({}));

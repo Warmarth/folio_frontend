@@ -40,6 +40,23 @@ export type Person = {
   suspended_at: string | null;
 };
 
+export type Billing = {
+  playground_price: number | null; // null: free
+  course_cut: number;
+  paystack_ready: boolean;
+  test_mode: boolean;
+  subscribers: number;
+  month: { playgrounds: number; courses: number; courses_folio: number };
+  latest: {
+    id: string;
+    email: string;
+    course: string | null;
+    amount: number;
+    folio_share: number;
+    paid_at: string;
+  }[];
+};
+
 export type PeopleFilter = "" | "learner" | "mentor" | "suspended";
 
 export type PeoplePage = {
@@ -141,6 +158,12 @@ export const admin = {
     ),
   person: (id: string) =>
     request<PersonDetail>(`/people/${encodeURIComponent(id)}`),
+  billing: () => request<Billing>("/billing"),
+  saveBilling: (playground_price: number | null, course_cut: number) =>
+    request<Billing>("/billing", {
+      method: "PUT",
+      body: JSON.stringify({ playground_price, course_cut }),
+    }),
   setSuspended: (id: string, suspended: boolean) =>
     request<PersonDetail>(`/people/${encodeURIComponent(id)}`, {
       method: "PATCH",

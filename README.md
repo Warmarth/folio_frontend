@@ -59,6 +59,7 @@ npm run start
 
 - Web playground for HTML, CSS, JavaScript and React. It runs in the learner's browser, inside a sandboxed frame; React and imported packages come from esm.sh
 - SQL playground: run your tables to see them, or upload a CSV file to make one, then query them
+- Playground subscription and video courses, paid on Paystack's page. [How it works and how to set it up](https://github.com/Warmarth/folio#paid-content)
 - Landing page and public marketing content
 - User registration and login
 - Learner dashboard with profiles and mentorship discovery
@@ -87,6 +88,8 @@ npm run start
 | `/dashboard/user/[id]`       | User profile detail                   |
 | `/dashboard/exercises`       | List available exercises              |
 | `/dashboard/exercises/[id]`  | Open an exercise and submit work      |
+| `/dashboard/courses`         | Find, buy and watch video courses     |
+| `/dashboard/payment`         | Where Paystack sends learners back to |
 | `/dashboard/projects`        | Project-related views                 |
 | `/dashboard/code-review`     | Review workflow and submissions       |
 | `/dashboard/mentorship`      | Browse mentors and request mentorship |
@@ -103,10 +106,19 @@ npm run start
 | `/mentor/dashboard/create_exercise` | Create a new exercise           |
 | `/mentor/exercises`                 | Manage mentor-created exercises |
 | `/mentor/exercises/[id]`            | Exercise detail and management  |
+| `/mentor/courses`                   | Make, publish and sell courses  |
 | `/mentor/submissions`               | Review learner submissions      |
 | `/mentor/learners`                  | View assigned learners          |
 | `/mentor/performance`               | Mentor performance and activity |
 | `/mentor/settings`                  | Mentor settings                 |
+
+### Admin
+
+| Route             | Purpose                                         |
+| ----------------- | ----------------------------------------------- |
+| `/admin`          | Overview                                        |
+| `/admin/people`   | Learners and mentors                            |
+| `/admin/payments` | Playground price, Folio's share, latest payments |
 
 ## Authentication Notes
 

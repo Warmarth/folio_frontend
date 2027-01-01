@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import PlaygroundGate from "@/app/components/PlaygroundGate";
 import { Loading, PageHeader } from "@/app/components/ui";
 
 // Only in the browser: it starts from what was saved there.
@@ -17,7 +18,9 @@ export default function SqlPlaygroundPage() {
         its result underneath. Every run starts fresh, so you can&apos;t break
         anything.
       </PageHeader>
-      <SqlPlayground />
+      <PlaygroundGate>
+        <SqlPlayground />
+      </PlaygroundGate>
     </>
   );
 }

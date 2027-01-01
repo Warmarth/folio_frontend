@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { Empty, Loading, Notice, PageHeader } from "@/app/components/ui";
 import { admin, type PeopleFilter } from "@/lib/api/admin";
 import { cap, daysAgo, shortDate } from "@/lib/format";
-import { useLoad } from "../useLoad";
+import { useLoad } from "@/lib/useLoad";
 
 const FILTERS: { value: PeopleFilter; label: string }[] = [
   { value: "", label: "Everyone" },

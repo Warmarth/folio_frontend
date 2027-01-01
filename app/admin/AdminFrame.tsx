@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname } from "next/navigation";
-import { House, Users } from "lucide-react";
+import { Banknote, House, Users } from "lucide-react";
 import AppShell, { type NavLink } from "@/app/components/AppShell";
 import { admin, useAdminSignedIn } from "@/lib/api/admin";
 import AdminSignIn from "./AdminSignIn";
@@ -9,6 +9,7 @@ import AdminSignIn from "./AdminSignIn";
 const LINKS: NavLink[] = [
   { href: "/admin", label: "Overview", icon: House },
   { href: "/admin/people", label: "People", icon: Users },
+  { href: "/admin/payments", label: "Payments", icon: Banknote },
 ];
 
 /** Shows the admin sign-in until someone is signed in, then the page they asked for. */

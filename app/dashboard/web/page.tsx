@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import PlaygroundGate from "@/app/components/PlaygroundGate";
 import { Loading, PageHeader } from "@/app/components/ui";
 
 // Only in the browser: it starts from the files saved there.
@@ -16,7 +17,9 @@ export default function WebPlaygroundPage() {
         Build a web page or a React app and see it live. Your files stay in this
         browser.
       </PageHeader>
-      <WebPlayground />
+      <PlaygroundGate>
+        <WebPlayground />
+      </PlaygroundGate>
     </>
   );
 }

@@ -3,6 +3,8 @@ export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const plural = (n: number, word: string) =>
   `${n} ${word}${n === 1 ? "" : "s"}`;
 
+export const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
+
 /** "30 Dec 2026, 14:05", or nothing when there is no date. */
 export function dateTime(iso?: string | null) {
   if (!iso) return "";
