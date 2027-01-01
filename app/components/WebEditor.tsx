@@ -1,15 +1,21 @@
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";
-import Editor, { type OnMount } from "@monaco-editor/react";
+import Editor, { loader, type OnMount } from "@monaco-editor/react";
 import { Plus, X } from "lucide-react";
 import {
   buildPreview,
-  ENTRY,
+  entryOf,
   type ConsoleLine,
   type WebFiles,
   type WebKind,
 } from "@/lib/webPreview";
+import {
+  checkTypes,
+  compilerOptions,
+  hasTypes,
+  type TypeMistake,
+} from "@/lib/typeCheck";
 
 const FILE_NAME: Record<WebKind, RegExp> = {
   page: /^[\w-]+\.(css|js)$/,
@@ -63,7 +69,7 @@ export default function WebEditor({
   layout = "tall",
 }: Props) {
   const [files, setFiles] = useState(initialFiles);
-  const [active, setActive] = useState(ENTRY[kind]);
+  const [active, setActive] = useState(() => entryOf(kind, initialFiles));
   const editorId = useId();
   const [adding, setAdding] = useState(false);
   const [newName, setNewName] = useState("");
@@ -74,18 +80,70 @@ export default function WebEditor({
   const [lines, setLines] = useState<ConsoleLine[]>([]);
   const frameRef = useRef<HTMLIFrameElement>(null);
   const runRef = useRef<() => void>(() => {});
+  const runs = useRef(0);
+  const [busy, setBusy] = useState(false);
+  const entry = entryOf(kind, files);
+  const addressOf = (name: string) => `web-${editorId}/${name}`;
 
   function change(next: WebFiles) {
     setFiles(next);
     onChange?.(next);
   }
 
+  /** Underlines mistakes in the files that were opened. With none, clears the last ones. */
+  async function underline(mistakes: TypeMistake[]) {
+    const monaco = await loader.init();
+    for (const name of Object.keys(files)) {
+      const model = monaco.editor.getModel(monaco.Uri.parse(addressOf(name)));
+      if (!model) continue;
+      monaco.editor.setModelMarkers(
+        model,
+        "folio-types",
+        mistakes
+          .filter(({ file }) => file === name)
+          .map((mistake) => ({
+            ...mistake,
+            severity: monaco.MarkerSeverity.Error,
+          })),
+      );
+    }
+  }
+
+  /** What stops the code from running: nothing may run while its types are wrong. */
+  async function typeProblems() {
+    if (!hasTypes(files)) return [];
+    try {
+      const mistakes = await checkTypes(await loader.init(), files);
+      await underline(mistakes);
+      if (!mistakes.length) return [];
+      return [
+        `Not run: fix ${mistakes.length === 1 ? "this mistake" : `these ${mistakes.length} mistakes`} first.`,
+        ...mistakes.map(
+          ({ file, startLineNumber, message }) =>
+            `${file}, line ${startLineNumber}: ${message}`,
+        ),
+      ];
+    } catch {
+      return [
+        "Not run: the types could not be checked. Check your internet connection and press Run again.",
+      ];
+    }
+  }
+
   async function run() {
+    if (busy) return;
+    setBusy(true);
     setLines([]);
-    const { html, problems } = await buildPreview(kind, files);
-    setLines(problems.map((text) => ({ level: "error", text })));
-    if (html !== null) {
-      setPreview((last) => ({ run: (last?.run ?? 0) + 1, html }));
+    try {
+      const { html, problems } = await buildPreview(kind, files);
+      const wrong = html === null ? [] : await typeProblems();
+      setLines(
+        [...wrong, ...problems].map((text) => ({ level: "error", text })),
+      );
+      if (html === null || wrong.length) setPreview(null);
+      else setPreview({ run: ++runs.current, html });
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -130,27 +188,21 @@ export default function WebEditor({
 
   function removeFile(name: string) {
     if (!window.confirm(`Delete ${name}?`)) return;
-    change(
-      Object.fromEntries(
-        Object.entries(files).filter(([file]) => file !== name),
-      ),
+    const rest = Object.fromEntries(
+      Object.entries(files).filter(([file]) => file !== name),
     );
-    setActive(ENTRY[kind]);
+    change(rest);
+    setActive(entryOf(kind, rest));
   }
 
   const handleMount: OnMount = (editor, monaco) => {
     editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, () =>
       runRef.current(),
     );
-    // Show typing mistakes, but not missing types: there is no project here to look them up in.
+    // While typing, show only slips such as a missing bracket. Types are checked on Run.
     const ts = monaco.languages.typescript;
     for (const defaults of [ts.javascriptDefaults, ts.typescriptDefaults]) {
-      defaults.setCompilerOptions({
-        jsx: ts.JsxEmit.Preserve,
-        target: ts.ScriptTarget.ESNext,
-        allowJs: true,
-        allowNonTsExtensions: true,
-      });
+      defaults.setCompilerOptions(compilerOptions(ts));
       defaults.setDiagnosticsOptions({
         noSemanticValidation: true,
         noSyntaxValidation: false,
@@ -175,10 +227,11 @@ export default function WebEditor({
             <button
               type="button"
               onClick={run}
+              disabled={busy}
               title="Run (Ctrl+Enter)"
               className="min-h-9 rounded-md border border-white/30 px-5 font-semibold text-white hover:border-white"
             >
-              Run
+              {busy && hasTypes(files) ? "Checking..." : "Run"}
             </button>
             {right}
           </div>
@@ -198,7 +251,7 @@ export default function WebEditor({
               >
                 {name}
               </button>
-              {!readOnly && name === active && name !== ENTRY[kind] && (
+              {!readOnly && name === active && name !== entry && (
                 <button
                   type="button"
                   onClick={() => removeFile(name)}
@@ -223,7 +276,13 @@ export default function WebEditor({
                 }}
                 aria-label="File name"
                 autoFocus
-                placeholder={kind === "react" ? "Card.jsx" : "menu.js"}
+                placeholder={
+                  kind !== "react"
+                    ? "menu.js"
+                    : entry === "App.tsx"
+                      ? "Card.tsx"
+                      : "Card.jsx"
+                }
                 className="min-h-8 w-32 rounded border border-white/30 bg-transparent px-2 font-mono"
               />
               <button
@@ -263,7 +322,7 @@ export default function WebEditor({
         <div className="min-h-0 flex-1">
           <Editor
             height="100%"
-            path={`web-${editorId}/${active}`}
+            path={addressOf(active)}
             language={LANGUAGE[active.split(".").pop()!]}
             defaultValue={files[active]}
             onChange={(code) => change({ ...files, [active]: code ?? "" })}
@@ -296,7 +355,11 @@ export default function WebEditor({
               className="h-full w-full"
             />
           ) : (
-            <p className="p-6 text-muted">Press Run to see your page here.</p>
+            <p className="p-6 text-muted">
+              {lines.length
+                ? "Your page is not running. The console below says why."
+                : "Press Run to see your page here."}
+            </p>
           )}
         </section>
         <section

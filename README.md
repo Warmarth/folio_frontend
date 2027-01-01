@@ -57,7 +57,7 @@ npm run start
 
 ## App Features
 
-- Web playground for HTML, CSS, JavaScript and React. It runs in the learner's browser, inside a sandboxed frame; React and imported packages come from esm.sh
+- Web playground for HTML, CSS, JavaScript and React. It runs in the learner's browser, inside a sandboxed frame; React and imported packages come from esm.sh. Code in `.ts` and `.tsx` files runs only when its types are right; other packages than React are not checked
 - SQL playground: run your tables to see them, or upload a CSV file to make one, then query them
 - Playground subscription and video courses, paid on Paystack's page. [How it works and how to set it up](https://github.com/Warmarth/folio#paid-content)
 - Landing page and public marketing content
