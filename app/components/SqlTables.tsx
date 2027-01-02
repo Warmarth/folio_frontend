@@ -6,9 +6,12 @@ const MAX_ROWS = 50;
 export function SqlGrid({
   table,
   caption,
+  inPanel = false,
 }: {
   table: NamedTable | SqlTable;
   caption?: string;
+  /** Inside a box that scrolls by itself, so this must not scroll too. */
+  inPanel?: boolean;
 }) {
   const types = "types" in table ? table.types : undefined;
   const total = table.total ?? table.rows.length;
@@ -19,8 +22,8 @@ export function SqlGrid({
   return (
     <div>
       <div
-        className="card max-h-96 overflow-auto"
-        tabIndex={0}
+        className={`card ${inPanel ? "w-max min-w-full overflow-clip" : "max-h-96 overflow-auto"}`}
+        tabIndex={inPanel ? undefined : 0}
         role="region"
         aria-label={caption ?? "Rows"}
       >
@@ -46,6 +49,8 @@ export function SqlGrid({
                   )}
                 </th>
               ))}
+              {/* Takes the spare width, so the columns stay together on the left */}
+              <td className="w-full" />
             </tr>
           </thead>
           <tbody>
@@ -65,6 +70,7 @@ export function SqlGrid({
                     )}
                   </td>
                 ))}
+                <td />
               </tr>
             ))}
           </tbody>
@@ -78,11 +84,22 @@ export function SqlGrid({
   );
 }
 
-export function SqlTableList({ tables }: { tables: NamedTable[] }) {
+export function SqlTableList({
+  tables,
+  inPanel,
+}: {
+  tables: NamedTable[];
+  inPanel?: boolean;
+}) {
   return (
     <div className="space-y-4">
       {tables.map((table) => (
-        <SqlGrid key={table.name} table={table} caption={table.name} />
+        <SqlGrid
+          key={table.name}
+          table={table}
+          caption={table.name}
+          inPanel={inPanel}
+        />
       ))}
     </div>
   );
