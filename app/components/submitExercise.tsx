@@ -53,10 +53,7 @@ export default function SubmitExercise({ exerciseId }: SubmitExerciseProps) {
       setCheckingSubmission(true);
       setError("");
 
-      const response = (await submitExerciseFunction.getSubmitted(
-        exerciseId,
-      )) as { data?: SubmissionType | null };
-      const submitted = response.data ?? null;
+      const submitted = await submitExerciseFunction.getSubmitted(exerciseId);
 
       setSubmission(submitted);
       setHasSubmitted(Boolean(submitted));
