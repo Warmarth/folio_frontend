@@ -57,6 +57,37 @@ const runButton =
 const quietButton = "min-h-9 rounded px-3 text-white/80 hover:bg-white/10";
 
 /** Make tables and see them, then query them, with nothing graded. */
+// Two rows of two boxes. Each pair is equally tall, and both rows fit on a laptop screen.
+const BOX = "h-[45vh] min-h-72 xl:h-[36vh]";
+
+/** A box beside an editor, with its title level with the editor's. */
+function Panel({
+  title,
+  children,
+}: {
+  title: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <section
+      aria-live="polite"
+      className="card flex max-h-[70vh] min-w-0 flex-col overflow-hidden xl:h-[36vh] xl:min-h-72"
+    >
+      <h2 className="flex min-h-13 shrink-0 items-center border-b border-line px-4 text-sm font-semibold">
+        {title}
+      </h2>
+      <div
+        tabIndex={0}
+        role="region"
+        aria-label={title}
+        className="min-h-0 flex-1 overflow-auto p-4"
+      >
+        {children}
+      </div>
+    </section>
+  );
+}
+
 export default function SqlPlayground() {
   const [sql, setSql] = useState(load);
   const [busy, setBusy] = useState<"tables" | "query" | null>(null);
@@ -180,14 +211,14 @@ export default function SqlPlayground() {
     JSON.stringify(answer.tables) !== JSON.stringify(loaded.tables);
 
   return (
-    <div className="grid grid-cols-1 gap-x-6 gap-y-8 xl:grid-cols-2">
-      <div>
+    <div className="grid grid-cols-1 gap-6 xl:grid-cols-2">
+      <div className="min-w-0">
         <SqlEditor
           label="1. Tables"
           value={sql.tables}
           onChange={(tables) => change({ ...sql, tables })}
           onRun={() => runTables()}
-          className="h-[44vh]"
+          className={BOX}
           right={
             <>
               <button type="button" onClick={reset} className={quietButton}>
@@ -224,19 +255,9 @@ export default function SqlPlayground() {
             event.target.value = ""; // so the same file can be chosen again
           }}
         />
-        <p className="hint">
-          Write your tables, or upload a CSV file of up to 1,000 rows. Folio
-          doesn&apos;t keep them: they are saved only in this browser.
-        </p>
-        {notSaved && (
-          <p className="mt-1.5 text-sm text-warn">
-            Not saved: your browser&apos;s storage is full or off.
-          </p>
-        )}
       </div>
 
-      <section aria-live="polite" className="min-w-0">
-        <h2 className="mb-3 text-lg font-bold">Your tables</h2>
+      <Panel title="Your tables">
         {note && <p className="mb-3 text-sm text-muted">{note}</p>}
         {tablesError && <Notice kind="error">{tablesError}</Notice>}
         {edited && (
@@ -250,19 +271,15 @@ export default function SqlPlayground() {
         {loaded && loaded.tables.length === 0 && (
           <Empty>There are no tables yet. Start with CREATE TABLE.</Empty>
         )}
-        {loaded && (
-          <div className="max-h-[48vh] overflow-auto">
-            <SqlTableList tables={loaded.tables} />
-          </div>
-        )}
-      </section>
+        {loaded && <SqlTableList tables={loaded.tables} inPanel />}
+      </Panel>
 
       <SqlEditor
         label="2. Query"
         value={sql.query}
         onChange={(query) => change({ ...sql, query })}
         onRun={runQuery}
-        className="h-[38vh]"
+        className={BOX}
         right={
           <button
             type="button"
@@ -276,8 +293,7 @@ export default function SqlPlayground() {
         }
       />
 
-      <section aria-live="polite" className="min-w-0">
-        <h2 className="mb-3 text-lg font-bold">Result</h2>
+      <Panel title="Result">
         {queryError && <Notice kind="error">{queryError}</Notice>}
         {!answer && !queryError && (
           <Empty>Press Run query to see what it gives.</Empty>
@@ -285,7 +301,7 @@ export default function SqlPlayground() {
         {answer && !answer.error && (
           <div className="space-y-6">
             {answer.result ? (
-              <SqlGrid table={answer.result} />
+              <SqlGrid table={answer.result} inPanel />
             ) : (
               <p className="text-muted">
                 Done. The query returned no rows to show.
@@ -297,12 +313,24 @@ export default function SqlPlayground() {
                 <p className="mb-3 text-sm text-muted">
                   The next run starts again from the tables above.
                 </p>
-                <SqlTableList tables={answer.tables} />
+                <SqlTableList tables={answer.tables} inPanel />
               </div>
             )}
           </div>
         )}
-      </section>
+      </Panel>
+
+      <div className="xl:col-span-2">
+        <p className="text-sm text-muted">
+          Write your tables, or upload a CSV file of up to 1,000 rows. Folio
+          doesn&apos;t keep them: they are saved only in this browser.
+        </p>
+        {notSaved && (
+          <p className="mt-1.5 text-sm text-warn">
+            Not saved: your browser&apos;s storage is full or off.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

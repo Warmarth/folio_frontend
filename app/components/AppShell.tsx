@@ -206,7 +206,7 @@ export default function AppShell({
 
       <main
         className={`mx-auto px-4 py-8 sm:px-8 lg:py-10 ${
-          !mini ? "max-w-6xl" : hasEditor ? "" : "max-w-[96rem]"
+          hasEditor ? "" : mini ? "max-w-[96rem]" : "max-w-6xl"
         }`}
       >
         {children}
