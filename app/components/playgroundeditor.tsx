@@ -1,5 +1,6 @@
 "use client";
 /* eslint-disable @typescript-eslint/no-explicit-any */
+import { toSuggestions } from "@/lib/suggestions";
 import { useEffect, useRef, useState } from "react";
 import Editor from "@monaco-editor/react";
 import { TestMode } from "@/types/learners/exerciseType";
@@ -398,6 +399,39 @@ export default function PlaygroundEditor({
       });
       disposables.current.push(hover);
     }
+
+    // Suggestions for Python and Go; Monaco has its own for JavaScript and TypeScript.
+    // Not in exercises, where learners should remember the names themselves.
+    if (!exerciseId)
+      for (const lang of ["python", "go"])
+        disposables.current.push(
+          monaco.languages.registerCompletionItemProvider(lang, {
+            triggerCharacters: ["."],
+            provideCompletionItems: async (model: any, position: any) => {
+              if (
+                !isOpen() ||
+                !docUri.current ||
+                languageRef.current !== lang ||
+                model !== editorRef.current?.getModel()
+              )
+                return null;
+              const word = model.getWordUntilPosition(position);
+              const found = await request("textDocument/completion", {
+                textDocument: { uri: docUri.current },
+                position: {
+                  line: position.lineNumber - 1,
+                  character: position.column - 1,
+                },
+              });
+              return toSuggestions(monaco, found, {
+                startLineNumber: position.lineNumber,
+                endLineNumber: position.lineNumber,
+                startColumn: word.startColumn,
+                endColumn: word.endColumn,
+              });
+            },
+          }),
+        );
   }
 
   function handleChange(code?: string) {
