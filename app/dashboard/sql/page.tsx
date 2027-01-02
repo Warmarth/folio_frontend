@@ -15,8 +15,7 @@ export default function SqlPlaygroundPage() {
     <>
       <PageHeader title="SQL playground">
         Make your tables and run them to see them. Then write a query and see
-        its result underneath. Every run starts fresh, so you can&apos;t break
-        anything.
+        its result. Every run starts fresh, so you can&apos;t break anything.
       </PageHeader>
       <PlaygroundGate>
         <SqlPlayground />
