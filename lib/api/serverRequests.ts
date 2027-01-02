@@ -1,6 +1,6 @@
 import { MentorsResponse, MentorResponse } from "@/types/learners/mentorTypes";
 import { ExerciseResponse, ExerciseData } from "@/types/learners/exerciseType";
-import { SubmitExerciseData } from "@/types/learners/submitExercise";
+import { SubmissionType, SubmitExerciseData } from "@/types/learners/submitExercise";
 import { ProfileResponse, SingleProfile } from "@/types/learners/users";
 import { MePesponse } from "@/types/learners/metype";
 import { LearnerType } from "@/types/mentors/menteeType";
@@ -25,6 +25,16 @@ import { MentorPerformanceResponse } from "@/types/mentors/performance";
 import { GroupLearnersResponse } from "@/types/mentors/menteeType";
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
+/** What the API said when it refused, with its status code. */
+export class RequestError extends Error {
+  constructor(
+    message: string,
+    public status: number,
+  ) {
+    super(message);
+  }
+}
+
 export async function request<T>(
   path: string,
   options: RequestInit = {},
@@ -41,7 +51,10 @@ export async function request<T>(
   });
   if (!res.ok) {
     const body = await res.json().catch(() => ({}));
-    throw new Error(body.message || `Request failed (${res.status})`);
+    throw new RequestError(
+      body.message || `Request failed (${res.status})`,
+      res.status,
+    );
   }
   return res.json();
 }
@@ -70,7 +83,18 @@ export const submitExerciseFunction = {
       method: "POST",
       body: JSON.stringify(data),
     }),
-  getSubmitted: (id: string) => request(`/api/submit/submitted_exercise/${id}`),
+  /** The passed submission, or null if this exercise is not solved yet. */
+  getSubmitted: async (id: string): Promise<SubmissionType | null> => {
+    try {
+      const found = await request<{ data: SubmissionType | null }>(
+        `/api/submit/submitted_exercise/${id}`,
+      );
+      return found.data;
+    } catch (error) {
+      if (error instanceof RequestError && error.status === 404) return null;
+      throw error;
+    }
+  },
 };
 
 export const users = {

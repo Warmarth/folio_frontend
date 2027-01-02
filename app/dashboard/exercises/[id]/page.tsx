@@ -43,10 +43,9 @@ export default function ExerciseDetailsPage() {
         // Already passed? The server keeps one passed submission per exercise.
         if (loaded) {
           try {
-            await submitExerciseFunction.getSubmitted(id);
-            setSolved(true);
+            setSolved((await submitExerciseFunction.getSubmitted(id)) !== null);
           } catch {
-            setSolved(false); // 404 means not solved yet
+            setSolved(false); // could not ask; the exercise still opens
           }
         }
       } catch (error) {
