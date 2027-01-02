@@ -108,9 +108,6 @@ export default function MentorshipDetailsPage() {
                 {mentor.expertise}
               </p>
             )}
-            {mentor.email && (
-              <p className="mt-1 break-all text-muted">{mentor.email}</p>
-            )}
           </div>
         </header>
 
