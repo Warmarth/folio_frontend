@@ -5,7 +5,7 @@ import {
   SubmissionType,
   SubmitExerciseProps,
 } from "@/types/learners/submitExercise";
-import { submitExerciseFunction } from "@/lib/api/serverRequests";
+import { RequestError, submitExerciseFunction } from "@/lib/api/serverRequests";
 import { Loading, Notice } from "./ui";
 
 interface DataProp {
@@ -41,8 +41,16 @@ export default function SubmitExercise({ exerciseId }: SubmitExerciseProps) {
       setHasSubmitted(true);
       setAnswer("");
     } catch (error) {
-      console.error("Submit exercise error:", error);
-      setError("Something went wrong while submitting.");
+      // The API says why it refused. Anything else means it could not be reached.
+      if (!(error instanceof RequestError)) {
+        setError("Could not reach the server. Try again in a minute.");
+      } else if (error.status === 401 || error.status === 422) {
+        setError(
+          "Your session has expired. Copy your answer, then sign in again.",
+        );
+      } else {
+        setError(error.message);
+      }
     } finally {
       setLoading(false);
     }
